@@ -357,7 +357,7 @@ function mergeBack(i){const p=i.from?get(i.from):null;if(!p||p===i||p.status!='A
 /* a split piece keeps the original code with a suffix: ITM-2026-002 -> ITM-2026-002-1, -2, ... */
 function splitId(i){const p=i.id.split('-'),r=p.length>3?p.slice(0,3).join('-'):i.id,u=new Set([...S.items,...(S.trash||[]).map(t=>t.i)].map(x=>x.id));let n=1;while(u.has(r+'-'+n))n++;return r+'-'+n}
 /* item codes: lowest free number of the year. A number counts as used if it is in stock, in Recently deleted, or appears anywhere in history (orders, offers, bids, auctions, returns...). */
-function usedNums(y){const u=new Set(),re=/ITM-(\d{4})-(\d{3,})/g,scan=s=>{let m;re.lastIndex=0;while(m=re.exec(s))if(+m[1]==y)u.add(+m[2])};[...S.items,...(S.trash||[]).map(t=>t.i)].forEach(i=>scan(String(i.id)));try{scan(JSON.stringify({...S,items:0,trash:0,settings:0}))}catch(e){}try{scan(JSON.stringify(ORD.list||[]))}catch(e){}return u}
+function usedNums(y){const u=new Set(),re=/ITM-(\d{4})-(\d{3,})/g,scan=s=>{let m;re.lastIndex=0;while(m=re.exec(s))if(+m[1]==y)u.add(+m[2])};[...S.items,...(S.trash||[]).map(t=>t.i)].forEach(i=>scan(String(i.id)));try{scan(JSON.stringify({...S,items:0,trash:0,settings:0,wkPlan:0,wkLog:0}))}catch(e){}try{scan(JSON.stringify(ORD.list||[]))}catch(e){}return u}
 const nextId=()=>{const y=new Date().getFullYear(),u=usedNums(y),pad=n=>`ITM-${y}-${String(n).padStart(3,'0')}`;let n=1;
   /* with Cloud Sync on, orders must be loaded first; otherwise keep the old safe rule (highest + 1) so a code with order history is never reused */
   let cloudOff=false;try{cloudOff=!!(S.settings&&S.settings.url)&&!ORD.at}catch(e){}
@@ -1836,7 +1836,7 @@ const ordSrvErr=e=>{const m=String(e&&e.message||e);return /Unknown action/i.tes
 let cchLast='';
 function cchNorm(v){v=String(v||'').trim().toUpperCase();if(/^\d{1,4}$/.test(v))return 'ITM-'+new Date().getFullYear()+'-'+v.padStart(3,'0');const m=/^ITM-?(\d{4})-?(\d{1,4})$/.exec(v);return m?'ITM-'+m[1]+'-'+m[2].padStart(3,'0'):v}
 function cchFind(code){const has=x=>{try{return JSON.stringify(x).includes(code)}catch(e){return false}};
-  const other=[];Object.keys(S).forEach(k=>{if(['items','trash','settings','auctions'].includes(k))return;if(has(S[k]))other.push(k)});
+  const other=[];Object.keys(S).forEach(k=>{if(['items','trash','settings','auctions','wkPlan','wkLog'].includes(k))return;if(has(S[k]))other.push(k)});
   return{inStock:S.items.find(i=>i.id==code)||null,inTrash:(S.trash||[]).some(t=>t&&t.i&&t.i.id==code),
     orders:(ORD.list||[]).filter(o=>has([o.data,o.summary])).map(o=>({no:o.no,type:o.type,status:o.status,name:o.name})),
     aucs:(S.auctions||[]).filter(a=>has(a)).map(a=>a.name||a.id||'an auction'),other}}
