@@ -356,7 +356,13 @@ const opts=k=>S.settings[k].split(',').map(x=>x.trim()).filter(Boolean),get=id=>
 function mergeBack(i){const p=i.from?get(i.from):null;if(!p||p===i||p.status!='Available'||p.res||i.res||aucOf(p.id)||aucOf(i.id))return 0;const pq=Math.max(1,Math.floor(+p.qty||1)),cq=Math.max(1,Math.floor(+i.qty||1));p.cost=Math.round(((+p.cost||0)*pq+(+i.cost||0))/(pq+cq)*100)/100;p.qty=pq+cq;const k=S.items.indexOf(i);if(k>-1)S.items.splice(k,1);return cq}
 /* a split piece keeps the original code with a suffix: ITM-2026-002 -> ITM-2026-002-1, -2, ... */
 function splitId(i){const p=i.id.split('-'),r=p.length>3?p.slice(0,3).join('-'):i.id,u=new Set([...S.items,...(S.trash||[]).map(t=>t.i)].map(x=>x.id));let n=1;while(u.has(r+'-'+n))n++;return r+'-'+n}
-const nextId=()=>{const y=new Date().getFullYear();return`ITM-${y}-${String(Math.max(0,...[...S.items,...(S.trash||[]).map(t=>t.i)].filter(i=>i.id.startsWith('ITM-'+y)&&i.id.split('-').length==3).map(i=>+i.id.split('-').pop()||0))+1).padStart(3,'0')}`};
+/* item codes: lowest free number of the year. A number counts as used if it is in stock, in Recently deleted, or appears anywhere in history (orders, offers, bids, auctions, returns...). */
+function usedNums(y){const u=new Set(),re=/ITM-(\d{4})-(\d{3,})/g,scan=s=>{let m;re.lastIndex=0;while(m=re.exec(s))if(+m[1]==y)u.add(+m[2])};[...S.items,...(S.trash||[]).map(t=>t.i)].forEach(i=>scan(String(i.id)));try{scan(JSON.stringify({...S,items:0,trash:0,settings:0}))}catch(e){}try{scan(JSON.stringify(ORD.list||[]))}catch(e){}return u}
+const nextId=()=>{const y=new Date().getFullYear(),u=usedNums(y),pad=n=>`ITM-${y}-${String(n).padStart(3,'0')}`;let n=1;
+  /* with Cloud Sync on, orders must be loaded first; otherwise keep the old safe rule (highest + 1) so a code with order history is never reused */
+  let cloudOff=false;try{cloudOff=!!(S.settings&&S.settings.url)&&!ORD.at}catch(e){}
+  if(cloudOff){let mx=0;u.forEach(x=>{if(x>mx)mx=x});return pad(mx+1)}
+  while(u.has(n))n++;return pad(n)};
 const nextBox=()=>'BOX-'+String(Math.max(0,...S.boxes.map(b=>+b.id.slice(4)))+1).padStart(3,'0');
 const dl=(u,n)=>{const a=document.createElement('a');a.href=u;a.download=n;a.click()},dlText=(t,n,m='text/plain')=>dl(URL.createObjectURL(new Blob([t],{type:m})),n);
 const mkC=(W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
