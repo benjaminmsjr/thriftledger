@@ -432,7 +432,7 @@ function mergeBack(i){const p=i.from?get(i.from):null;if(!p||p===i||p.status!='A
 /* a split piece keeps the original code with a suffix: ITM-2026-002 -> ITM-2026-002-1, -2, ... */
 function splitId(i){const p=i.id.split('-'),r=p.length>3?p.slice(0,3).join('-'):i.id,u=new Set([...S.items,...(S.trash||[]).map(t=>t.i)].map(x=>x.id));let n=1;while(u.has(r+'-'+n))n++;return r+'-'+n}
 /* item codes: lowest free number of the year. A number counts as used if it is in stock, in Recently deleted, or appears anywhere in history (orders, offers, bids, auctions, returns...). */
-function usedNums(y){const u=new Set(),re=/ITM-(\d{4})-(\d{3,})/g,scan=s=>{let m;re.lastIndex=0;while(m=re.exec(s))if(+m[1]==y)u.add(+m[2])};[...S.items,...(S.trash||[]).map(t=>t.i)].forEach(i=>scan(String(i.id)));try{scan(JSON.stringify({...S,items:0,trash:0,settings:0}))}catch(e){}try{scan(JSON.stringify(ORD.list||[]))}catch(e){}return u}
+function usedNums(y){const u=new Set(),re=/ITM-(\d{4})-(\d{3,})/g,scan=s=>{let m;re.lastIndex=0;while(m=re.exec(s))if(+m[1]==y)u.add(+m[2])};[...S.items,...(S.trash||[]).map(t=>t.i)].forEach(i=>scan(String(i.id)));try{scan(JSON.stringify({...S,items:0,trash:0,settings:0,wkLog:0}))}catch(e){}try{scan(JSON.stringify(ORD.list||[]))}catch(e){}return u}
 const nextId=()=>{const y=new Date().getFullYear(),u=usedNums(y),pad=n=>`ITM-${y}-${String(n).padStart(3,'0')}`;let n=1;
   /* with Cloud Sync on, orders must be loaded first; otherwise keep the old safe rule (highest + 1) so a code with order history is never reused */
   let cloudOff=false;try{cloudOff=!!(S.settings&&S.settings.url)&&!ORD.at}catch(e){}
@@ -1933,17 +1933,18 @@ const ordSrvErr=e=>{const m=String(e&&e.message||e);return /Unknown action/i.tes
 let cchLast='';
 function cchNorm(v){v=String(v||'').trim().toUpperCase();if(/^\d{1,4}$/.test(v))return 'ITM-'+new Date().getFullYear()+'-'+v.padStart(3,'0');const m=/^ITM-?(\d{4})-?(\d{1,4})$/.exec(v);return m?'ITM-'+m[1]+'-'+m[2].padStart(3,'0'):v}
 function cchFind(code){const has=x=>{try{return JSON.stringify(x).includes(code)}catch(e){return false}};
-  const other=[];Object.keys(S).forEach(k=>{if(['items','trash','settings','auctions'].includes(k))return;if(has(S[k]))other.push(k)});
+  const other=[];Object.keys(S).forEach(k=>{if(['items','trash','settings','auctions','wkLog'].includes(k))return;if(has(S[k]))other.push(k)});
   return{inStock:S.items.find(i=>i.id==code)||null,inTrash:(S.trash||[]).some(t=>t&&t.i&&t.i.id==code),
     orders:(ORD.list||[]).filter(o=>has([o.data,o.summary])).map(o=>({no:o.no,type:o.type,status:o.status,name:o.name})),
     aucs:(S.auctions||[]).filter(a=>has(a)).map(a=>a.name||a.id||'an auction'),other}}
 function codeM(c){const code=cchNorm(c||cchLast||'');modal(`<h3>Code check</h3><p class=mut>Type an item code to see everything that still uses it. When nothing is left, the next new item can take that code.</p><div class=row><input id=cch_q placeholder="ITM-2026-001 or just 1" value="${esc(code)}" onkeydown="if(event.key=='Enter')codeRun()"><button onclick=codeRun()>Check</button></div><div id=cch_r></div>`);if(code)codeRun()}
+function cchClearWk(){const c=cchLast;if(!c)return;const n=(S.wkLog||[]).length;S.wkLog=(S.wkLog||[]).filter(e=>!(e&&e.id==c));save();toast((n-S.wkLog.length)+' log entries cleared');codeRun()}
 function codeRun(){const code=cchNorm($('#cch_q').value);if(!code)return;cchLast=code;$('#cch_q').value=code;const r=cchFind(code),nl=ordNotLoaded(),li=[];
   if(r.inStock)li.push(`<li>In your stock (${esc(r.inStock.status||'')}): ${esc(r.inStock.title||'')}. Delete it from Stock first.</li>`);
   if(r.inTrash)li.push('<li>In Recently deleted. Remove it there too to free the code.</li>');
   r.orders.forEach(o=>li.push(`<li>${o.type=='bid'?'Bid':o.type=='offer'?'Offer':'Order'} <b>${esc(o.no)}</b> (${esc(o.status)}${o.name?', '+esc(o.name):''}) <button class="s g" data-no="${esc(o.no)}" onclick="ordDelM(this.dataset.no)">Delete</button></li>`));
   r.aucs.forEach(n=>li.push(`<li>Auction set: ${esc(n)}. Remove the item from the set, or delete the set.</li>`));
-  r.other.forEach(k=>li.push(`<li>Also mentioned in your saved records (${esc(k)}). Check there.</li>`));
+  r.other.forEach(k=>li.push(k=='wkLog'?`<li>In your weekly activity log (${(S.wkLog||[]).filter(e=>e&&e.id==code).length} entries). <button class="s g" onclick="cchClearWk()">Clear</button></li>`:`<li>Also mentioned in your saved records (${esc(k)}). Check there.</li>`));
   const box=c=>`<div class=q style="padding:12px;margin:10px 0;border-left:4px solid ${c}">`;
   $('#cch_r').innerHTML=(li.length?box('#b45309')+`<b>${esc(code)} is still in use:</b><ul style="margin:8px 0 0 18px;padding:0">${li.join('')}</ul></div>`:nl?box('#b45309')+`<b>Not confirmed yet.</b><br><span class=mut>Nothing found on this device, but your orders have not loaded, so orders, offers and bids were not checked. Open Orders &amp; bids once, then check again.</span></div>`:box('#15803d')+`<b>${esc(code)} is free.</b><br><span class=mut>The next new item will take it if it is the lowest free number.</span></div>`)+(li.length&&nl?'<p class=mut>Your orders have not loaded yet, so more may be listed after they load.</p>':'')+(li.some(x=>x.includes('ordDelM'))?'<p class=mut>After you delete an order, tap Code check again to see what is left.</p>':'')}
 function ordDelM(no){const o=ORD.list.find(x=>x.no==no);if(!o)return;const bid=o.type=='bid',bl=ordBlockedFor(o),note=o.status=='Pending'?'It is still waiting. The customer is not told.':o.status=='Accepted'?'Your '+(bid?'accepted bid':'reserved items')+' stay as they are. Only this record is removed.':'';
