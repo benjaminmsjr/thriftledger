@@ -416,6 +416,15 @@ html.fs #bar .hmb{display:inline-grid!important;place-items:center}
 @media(min-width:900px){#nav .mo{display:none!important}#nav .dk{display:flex!important}.seg.mseg{display:none}}
 /* mobile: no bottom bar, everything lives in the menu */
 @media(max-width:899px){#nav{display:none!important}main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}#fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}#toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}}
+.clg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:420px;overflow:auto}
+.clt{position:relative;padding:0;background:var(--fill);border-radius:12px;overflow:hidden;box-shadow:none;color:var(--tx);text-align:left;display:block;min-height:0}
+.clt img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bd)}
+.clt small{display:block;padding:4px 6px;font-size:11px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.clt.on{outline:3px solid var(--g1);outline-offset:-3px}
+.clt .ck{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--g1);color:#fff;display:none;place-items:center;font-size:13px}
+.clt.on .ck{display:grid}
+.clr{display:grid;grid-template-columns:56px 1fr auto;gap:8px;align-items:center;margin:8px 0}
+.clr img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--bd)}
 </style></head><body><div id="nav"></div><header id="bar"></header><main id="main"></main><div id="modal"></div><div id="toast"></div><button id="fab" onclick="addOpen=true;go('items')" aria-label="Add item" title="Add item (press N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <script>
 
@@ -761,7 +770,142 @@ const stuCard=()=>{const has=!!curImg();return`<div class=stu-two><div class=stu
 <section><h3>Item details</h3><div class=mut>Basics</div><div class=fg>${['title','brand','category','size'].map(stuField).join('')}</div><div class=mut>Condition and size</div><div class=fg>${['condition','issue','w','l'].map(stuField).join('')}</div><div class=mut>Price</div><div class=fg>${['cost','price','label'].map(stuField).join('')}</div><div class=mut style="margin-top:8px">Price note</div><div class=stu-chips>${opts('priceNotes').map(n=>`<label class=stu-chip><input type=checkbox class=cpn value="${esc(n)}" ${pnOf(card).split(',').includes(n)?'checked':''} onchange="cardPn()"><span>${esc(n)}</span></label>`).join('')||'<span class=mut>Add notes in Setup</span>'}</div></section>
 <section><details class=acc style="margin:0"><summary><span>Show on card<small>Choose what appears on the image</small></span></summary><div class=accb><div class=stu-chips>${TG.map(([k,l])=>`<label class=stu-chip><input type=checkbox ${tg[k]?'checked':''} onchange="tg['${k}']=this.checked;S.settings.tg=tg;save();drawCard()"><span>${l}</span></label>`).join('')}</div></div></details><div class=row style="margin-top:10px"><button class=g onclick=batchCards()>Batch cards (all photos)</button><button class="s g" onclick="card={};cardImg='';render()">Reset</button></div></section></div>
 <div class=stu-prevcol><div class=stu-prev id=cv ondragover="event.preventDefault()" ondrop="event.preventDefault();dropCard(event.dataTransfer.files[0])">${cardHTML(card,curImg())}</div>${has?'':`<p class=mut style="margin:8px 0">No photo on the card yet. <button class="s g" onclick="stuGo('photos')">Add photos</button></p>`}<div class=row style="margin-top:10px"><button onclick="dlEl('#card',card.id||'card')">Download HD</button><button class=g onclick="savePh()">Save photo to item</button><button class="s g" onclick="pickItemM()">Save to another item…</button></div></div></div>`};
-V.studio=()=>`<div class=stu-seg><button class="${stuTab=='photos'?'on':''}" onclick="stuGo('photos')"><span>1</span>Photos</button><button class="${stuTab=='card'?'on':''}" onclick="stuGo('card')"><span>2</span>Price card</button></div>${stuTab=='photos'?stuPhotos():stuCard()}`;
+V.studio=()=>`<div class=stu-seg><button class="${stuTab=='photos'?'on':''}" onclick="stuGo('photos')"><span>1</span>Photos</button><button class="${stuTab=='card'?'on':''}" onclick="stuGo('card')"><span>2</span>Card</button><button class="${stuTab=='collage'?'on':''}" onclick="stuGo('collage')"><span>3</span>Collage</button></div>${stuTab=='photos'?stuPhotos():stuTab=='collage'?stuCollage():stuCard()}`;
+/* ---------- STUDIO: cover collage ---------- */
+const CVR={items:[],tpl:'pile',ratio:'4/5',bgk:'carpet',color:'#e5e7eb',price:1,code:1,wm:1,seed:1,tok:0,thTok:0,bgc:null,capEd:0,warn:'',busy:0,th:{},tg:{},pm:null,f:{q:'',brand:'',cat:'',size:'',ph:1,n:24},open:{items:1,look:0,tags:0}};
+const CLT=[['pile','Pile'],['grid','Grid'],['hero','Hero + small'],['scatter','Scatter'],['rows','Rows'],['cols','Big + small columns'],['wall','Wall']];
+const CLR=[['1/1','1:1 square'],['4/5','4:5 portrait'],['3/4','3:4 portrait'],['9/16','9:16 story'],['5/4','5:4 landscape'],['16/9','16:9 landscape']];
+const CLB=[['carpet','Gray carpet'],['carpetd','Dark carpet'],['wood','Wood table'],['woodl','Light wood'],['plain','Plain color']];
+const CLPH='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const clMax=()=>CVR.items.some(e=>e.multi)?24:16;
+const clRnd=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clRR=(x,a,b,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)};
+async function clSafe(u){if(!u||/^(data|blob):/i.test(u))return u;try{const r=await fetch(u,{mode:'cors'});if(!r.ok)throw new Error('http');return await rdf(await r.blob())}catch(er){return''}}
+function clBg(W,H){const k=CVR.bgk,key=k+W+'x'+H+(k=='plain'?CVR.color:'');if(CVR.bgc&&CVR.bgc.key==key)return CVR.bgc.c;
+ const c=mkC(W,H),x=c.getContext('2d'),r=clRnd(7);
+ if(k=='plain'){x.fillStyle=CVR.color;x.fillRect(0,0,W,H)}
+ else if(k=='carpet'||k=='carpetd'){const b=k=='carpet'?[125,130,138]:[62,66,74];x.fillStyle='rgb('+b+')';x.fillRect(0,0,W,H);
+  [[3,46,1],[1.5,30,.35]].forEach(([d,amp,al])=>{const sw=Math.ceil(W/d),sh=Math.ceil(H/d),n=mkC(sw,sh),nx=n.getContext('2d'),id=nx.createImageData(sw,sh),p=id.data;
+   for(let i=0;i<p.length;i+=4){const v=(r()-.5)*amp;p[i]=b[0]+v;p[i+1]=b[1]+v;p[i+2]=b[2]+v;p[i+3]=255}
+   nx.putImageData(id,0,0);x.globalAlpha=al;x.imageSmoothingEnabled=true;x.drawImage(n,0,0,W,H)});x.globalAlpha=1;
+  const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.28)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ else{const b=k=='wood'?[104,66,38]:[184,138,92],ph=Math.round(W*.2),pl=Math.ceil(H/ph)+1;
+  for(let p=0;p<pl;p++){const y0=p*ph,dv=(r()-.5)*28;x.fillStyle='rgb('+Math.round(b[0]+dv)+','+Math.round(b[1]+dv*.8)+','+Math.round(b[2]+dv*.6)+')';x.fillRect(0,y0,W,ph);
+   const gl=Math.round(ph/3);for(let g=0;g<gl;g++){const gy=y0+r()*ph,a=r()*6;x.strokeStyle='rgba('+(r()<.5?'0,0,0':'255,255,255')+','+(.03+r()*.07)+')';x.lineWidth=1+r()*2;x.beginPath();x.moveTo(0,gy);for(let gx=0;gx<=W;gx+=W/8)x.lineTo(gx,gy+Math.sin(gx/W*6+g)*a);x.stroke()}
+   x.fillStyle='rgba(0,0,0,.35)';x.fillRect(r()*W,y0,3,ph);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,y0,W,3)}
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,255,255,.06)');g.addColorStop(1,'rgba(0,0,0,.18)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ CVR.bgc={key,c};return c}
+async function clPrep(e){const on=!!(e.wantCut&&e.cut);let u=on?e.cut:e.src;if(!on){if(e.safe===undefined)e.safe=await clSafe(e.src);u=e.safe}
+ if(!u){e.bad=1;return e}e.bad=0;if(e.img&&e.imgSrc==u)return e;
+ const im=await load(u);let bb={x:0,y:0,w:im.naturalWidth,h:im.naturalHeight};
+ if(on){const z=Math.min(1,300/Math.max(bb.w,bb.h)),zw=Math.max(1,Math.round(bb.w*z)),zh=Math.max(1,Math.round(bb.h*z)),zc=mkC(zw,zh),zx=zc.getContext('2d');zx.drawImage(im,0,0,zw,zh);const d=zx.getImageData(0,0,zw,zh).data;let x0=zw,y0=zh,x1=-1,y1=-1;
+  for(let yy=0;yy<zh;yy++)for(let xx=0;xx<zw;xx++)if(d[(yy*zw+xx)*4+3]>40){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}
+  if(x1>=x0&&y1>=y0)bb={x:Math.max(0,Math.floor(x0/z)-1),y:Math.max(0,Math.floor(y0/z)-1),w:Math.min(bb.w,Math.ceil((x1-x0+1)/z)+2),h:Math.min(bb.h,Math.ceil((y1-y0+1)/z)+2)}}
+ e.img=im;e.imgSrc=u;e.bb=bb;e.on=on;return e}
+function clBoxes(n,W,H,tpl,rnd,band){const pad=W*.04,A={x:pad,y:pad,w:W-2*pad,h:H-2*pad-band},D=Math.PI/180;
+ const grid=(R,m,over,jit,rot,vary)=>{let best=1,bs=0;for(let c=1;c<=m;c++){const rw=Math.ceil(m/c),s=Math.min(R.w/c,R.h/rw);if(s>bs){bs=s;best=c}}
+  const cols=best,rows=Math.ceil(m/cols),cw=R.w/cols,ch=R.h/rows,o=[];
+  for(let i=0;i<m;i++){const row=Math.floor(i/cols),inRow=row==rows-1?m-row*cols:cols,col=i%cols,off=(cols-inRow)*cw/2,k=vary?.85+rnd()*.3:1;
+   o.push({cx:R.x+off+(col+.5)*cw+(rnd()-.5)*cw*jit,cy:R.y+(row+.5)*ch+(rnd()-.5)*ch*jit,bw:cw*over*k,bh:ch*over*k,rot:(rnd()-.5)*2*rot*D})}return o};
+ if(tpl=='wall'){const out=[],split=(R,a,b)=>{const m=b-a;if(m==1){out.push({cx:R.x+R.w/2,cy:R.y+R.h/2,bw:R.w,bh:R.h,rot:0,cover:1});return}
+   const k=Math.max(1,Math.min(m-1,Math.round(m*(.5+(rnd()-.5)*.3)))),f=k/m;
+   if(R.w>=R.h){const w1=R.w*f;split({x:R.x,y:R.y,w:w1,h:R.h},a,a+k);split({x:R.x+w1,y:R.y,w:R.w-w1,h:R.h},a+k,b)}
+   else{const h1=R.h*f;split({x:R.x,y:R.y,w:R.w,h:h1},a,a+k);split({x:R.x,y:R.y+h1,w:R.w,h:R.h-h1},a+k,b)}};split({x:0,y:0,w:W,h:H},0,n);return out}
+ if(n==1)return[{cx:A.x+A.w/2,cy:A.y+A.h/2,bw:A.w*.98,bh:A.h*.98,rot:0}];
+ if(tpl=='grid')return grid(A,n,.92,0,0,0);
+ if(tpl=='pile')return grid(A,n,1.35,.2,7,0);
+ if(tpl=='scatter')return grid(A,n,1.3,.6,22,1);
+ if(tpl=='rows'){const c=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*A.w/A.h*1.3)))),rows=Math.ceil(n/c),cw=A.w/(c+.5),bw=cw*1.12,bh=bw*1.12,step=rows>1?Math.min(bh*.82,(A.h-bh)/(rows-1)):0,tot=bh+step*(rows-1),y0=A.y+(A.h-tot)/2+bh/2,o=[];
+  for(let i=0;i<n;i++){const r=Math.floor(i/c),inRow=r==rows-1?n-r*c:c,col=i%c,xs=A.x+(A.w-inRow*cw)/2+(inRow==c?(r%2?1:-1)*cw/4:0);o.push({cx:xs+(col+.5)*cw,cy:y0+r*step,bw,bh,rot:(rnd()-.5)*6*D})}return o}
+ if(tpl=='cols'){const L=[[],[]],o=new Array(n),gp=A.w*.02,cw=(A.w-gp)/2;for(let i=0;i<n;i++)L[i%2].push(i);
+  L.forEach((idx,ci)=>{if(!idx.length)return;const w=idx.map(()=>.7+rnd()*.9),sum=w.reduce((a,b)=>a+b,0);let y=A.y;idx.forEach((k,j)=>{const h=A.h*w[j]/sum;o[k]={cx:A.x+ci*(cw+gp)+cw/2,cy:y+h/2,bw:cw*.98,bh:h*.98,rot:(rnd()-.5)*3*D};y+=h})});return o}
+ const por=A.w<=A.h,hr=por?{x:A.x,y:A.y,w:A.w,h:A.h*(n>7?.42:.5)}:{x:A.x,y:A.y,w:A.w*.5,h:A.h},
+  sr=por?{x:A.x,y:A.y+hr.h*.9,w:A.w,h:A.h-hr.h*.9}:{x:A.x+hr.w*.92,y:A.y,w:A.w-hr.w*.92,h:A.h};
+ return[{cx:hr.x+hr.w/2,cy:hr.y+hr.h/2,bw:hr.w*.96,bh:hr.h*.96,rot:0},...grid(sr,n-1,1.2,.08,4,0)]}
+async function clRender(cv){const my=++CVR.tok,[a,b]=CVR.ratio.split('/').map(Number),W=1080,H=Math.round(W*b/a),s0=S.settings,nm=s0.store||s0.owner||'',hasWm=!!(CVR.wm&&(nm||s0.logo)),L=CVR.items.slice(),warn=[];
+ for(const e of L){try{await clPrep(e)}catch(er){e.bad=1}}
+ if(my!=CVR.tok)return;const ok=L.filter(e=>!e.bad&&e.img),sk=L.length-ok.length;if(sk)warn.push(sk+' photo'+(sk>1?'s were':' was')+' skipped because it is an outside link. Remove it and add it again with Add photos.');
+ cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(clBg(W,H),0,0);
+ const FF='"DM Sans",system-ui,sans-serif',lightBg=CVR.bgk=='plain'&&(parseInt(CVR.color.slice(1,3),16)*.299+parseInt(CVR.color.slice(3,5),16)*.587+parseInt(CVR.color.slice(5,7),16)*.114)>150;
+ if(!ok.length){x.fillStyle=lightBg?'#333':'#fff';x.font='700 '+W*.04+'px '+FF;x.textAlign='center';x.fillText('Pick items to start',W/2,H/2)}
+ else{const rnd=clRnd(CVR.seed*9973+ok.length),wall=CVR.tpl=='wall',bx=clBoxes(ok.length,W,H,CVR.tpl,rnd,hasWm&&!wall?W*.06:0),PL=[];
+  ok.forEach((e,i)=>{const q=bx[i],bb=e.bb;let dw,dh;x.save();x.translate(q.cx,q.cy);x.rotate(q.rot);
+   if(q.cover&&!e.on){dw=q.bw;dh=q.bh;const s=Math.max(dw/bb.w,dh/bb.h);x.beginPath();x.rect(-dw/2,-dh/2,dw,dh);x.clip();x.drawImage(e.img,-bb.w*s/2,-bb.h*s/2,bb.w*s,bb.h*s)}
+   else{const s=Math.min(q.bw/bb.w,q.bh/bb.h)*(q.cover?.92:1);dw=bb.w*s;dh=bb.h*s;x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=W*.022;x.shadowOffsetY=W*.008;
+    if(e.on)x.drawImage(e.img,bb.x,bb.y,bb.w,bb.h,-dw/2,-dh/2,dw,dh);
+    else{clRR(x,-dw/2,-dh/2,dw,dh,W*.008);x.fillStyle='#000';x.fill();x.shadowColor='transparent';x.clip();x.drawImage(e.img,-dw/2,-dh/2,dw,dh)}}
+   x.restore();PL.push({q,dw,dh})});
+  ok.forEach((e,i)=>{const p=PL[i],l1=CVR.price&&+e.price>0?P(e.price):'',l2=CVR.code&&e.code?String(e.code):'';if(!l1&&!l2)return;if(e.id&&CVR.tg[e.id]!='all'&&ok.findIndex(x=>x.id==e.id)!=i)return;
+   const f1=Math.max(W*.016,Math.min(W*.04,p.dw*.12)),f2=f1*.6;x.save();x.translate(p.q.cx,p.q.cy);x.rotate(p.q.rot);
+   x.font='800 '+f1+'px '+FF;const w1=l1?x.measureText(l1).width:0;x.font='600 '+f2+'px '+FF;const w2=l2?x.measureText(l2).width:0;
+   const cw=Math.max(w1,w2)+f1*.9,ch=(l1?f1*1.15:0)+(l2?f2*1.35:0)+f1*.35,cx0=-cw/2,cy0=p.dh/2-ch-p.dh*.04;
+   x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=W*.008;x.shadowOffsetY=2;x.fillStyle='rgba(255,255,255,.95)';clRR(x,cx0,cy0,cw,ch,f1*.3);x.fill();x.shadowColor='transparent';
+   x.fillStyle='#111';x.textAlign='center';let yy=cy0+f1*.2;if(l1){x.font='800 '+f1+'px '+FF;x.fillText(l1,0,yy+f1*.9);yy+=f1*1.15}if(l2){x.font='600 '+f2+'px '+FF;x.fillStyle='#555';x.fillText(l2,0,yy+f2*1.05)}x.restore()})}
+ if(hasWm){let lg=null;if(s0.logo){const ls=await clSafe(s0.logo);if(ls){try{lg=await load(ls)}catch(er){}}else warn.push('Your shop logo is an outside link, so it was left off. Upload it again in Setup.')}
+  if(my!=CVR.tok)return;const fs=W*.032,lh=fs*1.6,lw=lg?lh*(lg.naturalWidth/lg.naturalHeight):0;x.font='800 '+fs+'px '+FF;const tw=nm?x.measureText(nm).width:0,gap=lg&&nm?fs*.5:0,tot=lw+gap+tw,sx=(W-tot)/2,cy=H-W*.04-W*.03;
+  x.save();x.shadowColor=lightBg?'transparent':'rgba(0,0,0,.6)';x.shadowBlur=W*.01;if(lg)try{x.drawImage(lg,sx,cy-lh/2,lw,lh)}catch(er){}
+  if(nm){x.fillStyle=lightBg?'#222':'#fff';x.textAlign='left';x.textBaseline='middle';x.fillText(nm,sx+lw+gap,cy)}x.restore()}
+ CVR.warn=warn.join(' ');if(!CVR.busy)clStat(CVR.warn)}
+const clCap=()=>{const s=S.settings,seen={},L=CVR.items.filter(e=>{if(!e.id)return true;if(seen[e.id])return false;seen[e.id]=1;return true});if(!L.length)return'';return'🆕 NEW ARRIVALS'+(s.store?' · '+s.store:'')+'\n\n'+L.map((e,i)=>(i+1)+'. '+(e.title||'Item')+(e.size?' · Size '+e.size:'')+(+e.price>0?' · '+P(e.price):'')+(e.code?' ('+e.code+')':'')).join('\n')+'\n\n📩 Message us to reserve or order.'+(s.shopUrl?'\n🛒 '+s.shopUrl:'')};
+let clT;const clDraw=()=>{clearTimeout(clT);clT=setTimeout(clGo,80)};
+async function clGo(){const cv=$('#clcv');if(!cv||stuTab!='collage')return;try{await clRender(cv)}catch(er){console.error(er)}const t=$('#clcap');if(t&&!CVR.capEd)t.value=clCap()}
+const clStat=t=>{const e=$('#clstat');if(e)e.textContent=t};
+async function clCutAll(){if(CVR.busy){CVR.again=1;return}const todo=CVR.items.filter(e=>e.wantCut&&!e.cut&&!e.cutFail);if(!todo.length)return;CVR.busy=1;let n=0;for(const e of todo){n++;clStat('Removing background '+n+' of '+todo.length+'…');try{e.cut=await aiCut({src:e.src})}catch(er){e.cutFail=1;toast('Could not remove the background on '+(e.code||'a photo'),4000)}}CVR.busy=0;clStat('');clDraw();if(CVR.again){CVR.again=0;clCutAll()}}
+const clOptsOf=k=>[...new Set(S.items.filter(i=>!(i.sold||i.status=='Sold')).map(i=>String(i[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+const clPool=()=>{const f=CVR.f;return S.items.filter(i=>!(i.sold||i.status=='Sold')&&(!f.brand||String(i.brand||'').trim()==f.brand)&&(!f.cat||String(i.category||'').trim()==f.cat)&&(!f.size||String(i.size||'').trim()==f.size)&&(!f.ph||i.hasPhoto||i.pid||i.img)&&itemMatch(i,f.q))};
+const clListH=()=>{const L=clPool(),f=CVR.f,sel=new Set(CVR.items.map(e=>e.id).filter(Boolean));
+ return(L.slice(0,f.n).map(i=>{const t=CVR.th[i.id];return'<button class="clt '+(sel.has(i.id)?'on':'')+'" data-id="'+esc(i.id)+'"'+(t?' data-ok="1"':'')+' onclick="clTog(\''+esc(i.id)+'\')"><img src="'+esc(t||CLPH)+'" alt=""><span class=ck>✓</span><small>'+esc(i.id)+(i.price?' · '+P(i.price):'')+((i.xp||0)>0?' · '+(i.xp+1)+' photos':'')+'</small></button>'}).join('')||'<p class=mut style="grid-column:1/-1">No items match. Try clearing a filter.</p>')+(L.length>f.n?'<button class="s g" style="grid-column:1/-1" onclick="CVR.f.n+=24;clListUp()">Show more ('+(L.length-f.n)+' left)</button>':'')};
+function clListUp(){const b=$('#cllist');if(b)b.innerHTML=clListH();const c=$('#clmatch');if(c)c.textContent=clPool().length+' match';clThumbs()}
+async function clMini(u){try{const im=await load(u),z=Math.min(1,180/Math.max(im.naturalWidth,im.naturalHeight)),c=mkC(Math.max(1,Math.round(im.naturalWidth*z)),Math.max(1,Math.round(im.naturalHeight*z)));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}catch(er){return u}}
+async function clThumbs(){const my=++CVR.thTok,els=[...document.querySelectorAll('#cllist .clt[data-id]')].filter(el=>!el.dataset.ok);
+ for(const el of els){if(my!=CVR.thTok)return;const id=el.dataset.id;let p=CVR.th[id];if(!p){try{let src=CP[id];if(!src){src=await getPhoto(id);if(src)CP[id]=src}if(src)p=await clMini(src);else{const i=get(id);p=(i&&i.img)||''}}catch(er){p=''}if(p)CVR.th[id]=p}
+  const im=el.querySelector('img');if(im&&p)im.src=p;el.dataset.ok=1}}
+const clRowsH=()=>{const cnt={},seen={};CVR.items.forEach(e=>{if(e.id)cnt[e.id]=(cnt[e.id]||0)+1});
+ return CVR.items.length?CVR.items.map((e,i)=>{const first=e.id&&!seen[e.id];if(e.id)seen[e.id]=1;const grp=e.id&&cnt[e.id]>1;
+  return'<div class=clr><img src="'+esc((e.id&&!e.pk&&CVR.th[e.id])||e.src)+'" alt=""><div>'+(e.id&&(e.multi||e.pk)?'<div class=mut style="font-size:11px;margin-bottom:2px">'+esc(e.code||e.id)+' · photo '+((e.pk||0)+1)+'</div>':'')+'<input placeholder="Name" value="'+esc(e.title)+'" oninput="clEd('+i+',\'title\',this.value)" style="width:100%;margin-bottom:4px"><div class=row style="gap:4px;flex-wrap:nowrap"><input type=number inputmode=numeric placeholder="₱" value="'+(e.price||'')+'" oninput="clEd('+i+',\'price\',this.value)" style="width:42%;min-width:0"><input placeholder="Code" value="'+esc(e.code)+'" oninput="clEd('+i+',\'code\',this.value)" style="width:58%;min-width:0"></div>'+(first&&grp?'<select onchange="clTg(\''+esc(e.id)+'\',this.value)" style="width:100%;margin-top:4px"><option value=first>Tag on first photo only</option><option value=all '+(CVR.tg[e.id]=='all'?'selected':'')+'>Tag on every photo</option></select>':'')+'</div><div style="display:flex;flex-direction:column;gap:4px">'+(i?'<button class="s g" onclick="clFirst('+i+')" title="Make hero">★</button>':'<span class="bd a">Hero</span>')+'<button class="s '+(e.wantCut?'':'g')+'" onclick="clCutOne('+i+')" title="Remove background">✂'+(e.wantCut?' Cut':'')+'</button><button class="s r" onclick="clRm('+i+')">✕</button></div></div>'}).join(''):'<p class=mut>Pick items in step 1.</p>'};
+function clRefresh(){const a=$('#clrows'),c=$('#clsum1');if(a)a.innerHTML=clRowsH();if(c)c.textContent=CVR.items.length+' of '+clMax()+' picked';clListUp();CVR.capEd=0;clDraw();clCutAll()}
+async function clAddItem(id,quiet){if(CVR.items.length>=clMax()){if(!quiet)toast('Up to '+clMax()+' photos in one cover');return false}const i=get(id);if(!i)return false;
+ let p=CP[id];if(!p){p=await getPhoto(id);if(p)CP[id]=p}if(!p)p=i.img||'';if(!p){if(!quiet)toast('No photo for '+id+'. Add one in Inventory or Studio first.',4000);return false}
+ CVR.items.push({id,title:i.title||i.brand||'',size:i.size||'',price:+i.price||0,code:i.id,src:p,pk:0});return true}
+async function clTog(id){const i=get(id);if(i&&(i.xp||0)>0)return clPickM(id);if(CVR.items.some(e=>e.id==id)){CVR.items=CVR.items.filter(e=>e.id!=id);return clRefresh()}toast('Loading photo…',1000);if(await clAddItem(id))clRefresh()}
+async function clPickM(id){const i=get(id);if(!i)return;toast('Loading photos…',1200);let arr=[];try{arr=await gGet(id)}catch(er){}if(!arr.length&&i.img)arr=[i.img];if(!arr.length)return toast('No photos for '+id+'. Add one in Inventory or Studio first.',4000);
+ const cur=new Set(CVR.items.filter(e=>e.id==id).map(e=>e.pk||0));CVR.pm={id,arr,sel:cur.size?cur:new Set([0])};modal(clPmH())}
+const clPmH=()=>{const m=CVR.pm;return'<h3>'+esc(m.id)+' · choose photos</h3><p class=mut id=clpmc>'+m.sel.size+' selected</p><div class=clg style="max-height:46vh">'+m.arr.map((p,k)=>'<button class="clt '+(m.sel.has(k)?'on':'')+'" onclick="clPm('+k+',this)"><img src="'+esc(p)+'" alt=""><span class=ck>✓</span><small>'+(k?'Photo '+(k+1):'Cover')+'</small></button>').join('')+'</div><div class=row style="margin-top:10px"><button onclick="clPmOk()">Add to collage</button><button class="s g" onclick="clPmAll(1)">Select all</button><button class="s g" onclick="clPmAll(0)">Clear</button></div>'};
+function clPm(k,el){const s=CVR.pm.sel;if(s.has(k))s.delete(k);else s.add(k);el.classList.toggle('on');$('#clpmc').textContent=s.size+' selected'}
+function clPmAll(v){const m=CVR.pm;m.sel=v?new Set(m.arr.map((_,k)=>k)):new Set();modal(clPmH())}
+function clPmOk(){const m=CVR.pm;if(!m)return;const id=m.id,i=get(id)||{},ks=[...m.sel].sort((a,b)=>a-b),rest=CVR.items.filter(e=>e.id!=id),prev=CVR.items.filter(e=>e.id==id),at=Math.max(0,CVR.items.findIndex(e=>e.id==id)),
+  cap=ks.length>1||rest.some(e=>e.multi)?24:16;if(ks.length+rest.length>cap)return toast('Up to '+cap+' photos in one cover. Untick a few.',4000);
+ const pk=new Map(prev.map(e=>[e.pk||0,e])),b0=prev[0],ne=ks.map(k=>pk.get(k)||{id,pk:k,title:b0?b0.title:(i.title||i.brand||''),size:i.size||'',price:b0?b0.price:(+i.price||0),code:b0?b0.code:(i.id||id),src:m.arr[k]});
+ ne.forEach(e=>{e.multi=ks.length>1?1:0});rest.splice(prev.length?Math.min(at,rest.length):rest.length,0,...ne);CVR.items=rest;CVR.pm=null;closeM();clRefresh()}
+function clTg(id,v){CVR.tg[id]=v;clDraw()}
+async function clAll(){const L=clPool().filter(i=>!CVR.items.some(e=>e.id==i.id));if(CVR.items.length>=clMax())return toast('Already at '+clMax()+' photos');if(!L.length)return toast('Nothing new to add');clStat('Adding photos…');let n=0;for(const i of L){if(CVR.items.length>=clMax())break;if(await clAddItem(i.id,true))n++}clStat('');toast(n+' added'+(L.length>n&&CVR.items.length>=clMax()?' (limit reached)':''),2500);clRefresh()}
+function clClr(){CVR.items=[];clRefresh()}
+function clAdd(fs){[...fs].forEach(f=>{const r=new FileReader();r.onload=()=>{if(CVR.items.length>=clMax())return toast('Up to '+clMax()+' photos in one cover');CVR.items.push({src:r.result,title:'',size:'',price:0,code:''});clRefresh()};r.readAsDataURL(f)})}
+function clFromQ(){Q.forEach(q=>{if(CVR.items.length<clMax())CVR.items.push({src:q.out||q.src,title:'',size:'',price:0,code:''})});clRefresh()}
+function clRm(i){CVR.items.splice(i,1);clRefresh()}
+function clFirst(i){CVR.items.unshift(CVR.items.splice(i,1)[0]);clRefresh()}
+function clEd(i,k,v){const e=CVR.items[i];if(!e)return;const val=k=='price'?(+v||0):v;e[k]=val;if(e.id){CVR.items.forEach((x,j)=>{if(j!=i&&x.id==e.id){x[k]=val;const r=document.querySelectorAll('#clrows .clr')[j];if(r){const n=r.querySelectorAll('input'),t={title:0,price:1,code:2}[k];if(n[t])n[t].value=k=='price'?(val||''):val}}})}clDraw()}
+function clF(k,v){CVR.f[k]=v;CVR.f.n=24;clListUp()}
+function clSet(k,v){CVR[k]=v;if(k=='bgk'||k=='color')CVR.bgc=null;render()}
+function clOpt(k,v){CVR[k]=v?1:0;clDraw()}
+function clRowsUp(){const a=$('#clrows');if(a)a.innerHTML=clRowsH();clDraw();clCutAll()}
+function clCutOne(i){const e=CVR.items[i];if(!e)return;e.wantCut=!e.wantCut;if(e.wantCut)e.cutFail=0;clRowsUp()}
+function clCutSet(v){CVR.items.forEach(e=>{e.wantCut=!!v;if(v)e.cutFail=0});clRowsUp()}
+function clCopy(){const t=($('#clcap')||{}).value||clCap();if(!t)return toast('Pick some items first');copy(t)}
+const clBlob=()=>new Promise((res,rej)=>{try{$('#clcv').toBlob(b=>b?res(b):rej(new Error('empty')),'image/jpeg',.92)}catch(er){rej(er)}});
+async function clSave(){if(!CVR.items.length)return toast('Pick some items first');try{const b=await clBlob(),u=URL.createObjectURL(b);dl(u,'cover-collage-'+today()+'.jpg');setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Cover downloaded',2500)}catch(er){console.error(er);toast('Could not save the cover. '+(CVR.warn||'Try Open image, then press and hold the photo to save it.'),8000)}}
+async function clShare(){if(!CVR.items.length)return toast('Pick some items first');try{const b=await clBlob(),f=new File([b],'cover-collage.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else toast('Sharing is not available here. Use Download.',4000)}catch(er){if(!er||er.name!='AbortError')toast('Could not share the cover.',4000)}}
+function clOpenImg(){if(!CVR.items.length)return toast('Pick some items first');try{modal('<h3>Press and hold the photo to save it</h3><img src="'+$('#clcv').toDataURL('image/jpeg',.92)+'" style="width:100%;border-radius:12px">')}catch(er){toast('Could not open the image. '+(CVR.warn||''),6000)}}
+const clPills=(arr,cur,k)=>'<div class=stu-pills>'+arr.map(([v,l])=>'<button class="'+(cur==v?'on':'')+'" onclick="clSet(\''+k+'\',\''+v+'\')">'+l+'</button>').join('')+'</div>';
+const clChk=(l,on,fn)=>'<label style="display:flex;gap:10px;align-items:center;color:var(--tx);font-size:14px;margin:6px 0"><input type=checkbox '+(on?'checked':'')+' onchange="'+fn+'">'+l+'</label>';
+const clSelH=(l,k,key)=>'<label>'+l+'<select onchange="clF(\''+k+'\',this.value)"><option value="">All</option>'+clOptsOf(key).map(v=>'<option '+(CVR.f[k]==v?'selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>';
+const clAcc=(k,t,sub,body)=>'<details class=acc style="margin-top:10px" '+(CVR.open[k]?'open':'')+' ontoggle="CVR.open.'+k+'=this.open"><summary><span>'+t+'<small'+(k=='items'?' id=clsum1':'')+'>'+sub+'</small></span></summary><div class=accb>'+body+'</div></details>';
+const stuCollage=()=>'<div class=stu-two><div class=stu-form>'
++clAcc('items','1 · Pick items',CVR.items.length+' of '+clMax()+' picked','<input type=search id=clq placeholder="Search name, brand or ID" value="'+esc(CVR.f.q)+'" oninput="clF(\'q\',this.value)"><div class=fg>'+clSelH('Brand','brand','brand')+clSelH('Category','cat','category')+clSelH('Size','size','size')+'</div>'+clChk('Only items with a photo',CVR.f.ph,"clF('ph',this.checked?1:0)")+'<p class=mut style="margin:2px 0 6px">Items with several photos open a chooser so you can tick the photos you want.</p>'+'<div class=row style="margin:6px 0"><span class=mut id=clmatch>'+clPool().length+' match</span><button class="s g" onclick="clAll()">Select all shown</button><button class="s g" onclick="clClr()">Clear picks</button></div><div id=cllist class=clg>'+clListH()+'</div><div class=row style="margin-top:10px"><label class=fb>'+CAMSVG+'Add photos<input type=file accept="image/*" multiple hidden onchange="clAdd(this.files);this.value=\'\'"></label>'+(Q.length?'<button class="s g" onclick="clFromQ()">Add Studio photos</button>':'')+'</div>')
++clAcc('look','2 · Layout and look','Layout, shape, background','<div class=mut>Layout</div>'+clPills(CLT,CVR.tpl,'tpl')+'<div class=mut>Shape</div>'+clPills(CLR,CVR.ratio,'ratio')+'<div class=mut>Background</div>'+clPills(CLB,CVR.bgk,'bgk')+(CVR.bgk=='plain'?'<div class=row style="margin:6px 0">'+SWATCH.map(c=>'<button class="s" style="background:'+c+';width:34px;min-width:34px;height:34px;padding:0;border:'+(CVR.color==c?'3px solid var(--g1)':'1px solid var(--bd)')+'" onclick="clSet(\'color\',\''+c+'\')"></button>').join('')+'<input type=color value="'+CVR.color+'" oninput="CVR.color=this.value;CVR.bgc=null;clDraw()" style="width:46px;min-height:36px;padding:2px"></div>':'')+'<div class=row style="margin-top:8px"><button class=g onclick="CVR.seed++;clDraw()">Shuffle layout</button></div>')
++clAcc('tags','3 · Tags, order and caption','Price, code, name, hero',clChk('Price tag on each item',CVR.price,"clOpt('price',this.checked)")+clChk('Item code on each item',CVR.code,"clOpt('code',this.checked)")+clChk('Shop name / logo watermark',CVR.wm,"clOpt('wm',this.checked)")+'<p class=mut style="margin:10px 0 4px">Tap ✂ on an item to remove its background. Items without it keep theirs.</p><div class=row><button class="s g" onclick="clCutSet(1)">✂ Cut all</button><button class="s g" onclick="clCutSet(0)">Keep all</button></div><div id=clrows style="margin-top:6px">'+clRowsH()+'</div><label>Caption (you can edit it)<textarea id=clcap rows=7 oninput="CVR.capEd=1">'+esc(clCap())+'</textarea></label>')
++'</div><div class=stu-prevcol><div class=stu-prev><canvas id=clcv style="width:100%;height:auto;border-radius:12px;display:block"></canvas></div><p class=mut id=clstat style="margin:6px 0 0"></p><div class=row style="margin-top:10px"><button onclick="clSave()">Download cover</button><button class=g onclick="clCopy()">Copy caption</button>'+(navigator.canShare?'<button class=g onclick="clShare()">Share</button>':'')+'</div><p class=mut style="margin:8px 0 0">Download not working? <button class="s g" onclick="clOpenImg()">Open image</button> then press and hold it to save.</p></div></div><img src="'+CLPH+'" alt="" style="display:none" onload="clDraw();clListUp()">';
+
 
 let stuSearch='';
 const itemMatch=(i,q)=>{const w=String(q||'').toLowerCase().split(/\s+/).filter(Boolean),h=[i.id,i.title,i.brand,i.category,i.size,i.label,i.condition].join(' ').toLowerCase();return w.every(x=>h.includes(x))};
@@ -1746,7 +1890,7 @@ async function aiCut(q){const tol=+S.settings.tol||48,fb=async why=>{toast(why+'
 function addEng(){const e={name:$('#en').value.trim(),url:$('#eu').value.trim(),key:$('#ek').value.trim()};if(!e.name||!e.url)return toast('Name and endpoint required');const L=S.settings.engines,i=L.findIndex(x=>x.name==e.name);i>=0?L[i]=e:L.push(e);save();render()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const ask=(msg,yes='Yes',no='Cancel')=>new Promise(r=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:#000a;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML=`<div class=mbox style="max-width:420px"><p style="margin:0 0 14px;white-space:pre-wrap">${esc(msg)}</p><div class=row><button id=ay>${esc(yes)}</button><button class=g id=an>${esc(no)}</button></div></div>`;document.body.appendChild(d);const f=v=>{d.remove();r(v)};d.querySelector('#ay').onclick=()=>f(true);d.querySelector('#an').onclick=()=>f(false)});
-const VER='3.1',UNDO=[];
+const VER='3.2',UNDO=[];
 function pasteBar(){if(CK.res)return;let b=$('#pb');if(!b){b=document.createElement('div');b.id='pb';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#222;color:#fff;padding:8px 12px;border-radius:10px;z-index:99;display:flex;gap:10px;align-items:center;font-size:13px';document.body.appendChild(b)}b.innerHTML='<span>Got the AI reply?</span><button class="s" onclick="ckPasteBar()">Paste &amp; load</button><button class="s g" onclick="this.parentNode.remove()">✕</button>'}
 async function ckPasteBar(){const b=$('#pb');if(b)b.remove();CK.lensAt=0;await ckPaste()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CK.lensAt)pasteBar();if(document.hidden){try{save()}catch(e){}}});addEventListener('pagehide',()=>{try{save()}catch(e){}});
