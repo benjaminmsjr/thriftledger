@@ -425,6 +425,13 @@ html.fs #bar .hmb{display:inline-grid!important;place-items:center}
 .clt.on .ck{display:grid}
 .clr{display:grid;grid-template-columns:56px 1fr auto;gap:8px;align-items:center;margin:8px 0}
 .clr img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--bd)}
+
+/* draggable bottom sheets */
+#modal .mbox::before{display:none!important}
+#modal .mbox{padding-top:0!important}
+#modal .mgrab{position:sticky;top:0;z-index:5;height:36px;margin:0 0 4px;display:flex;align-items:center;justify-content:center;background:var(--cd);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#modal .mgrab::after{content:"";width:42px;height:5px;border-radius:9px;background:var(--bd)}
+#modal .mgrab:active{cursor:grabbing}
 </style></head><body><div id="nav"></div><header id="bar"></header><main id="main"></main><div id="modal"></div><div id="toast"></div><button id="fab" onclick="addOpen=true;go('items')" aria-label="Add item" title="Add item (press N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <script>
 
@@ -465,7 +472,7 @@ if(src){const i=await load(src),k=Math.max(W/i.naturalWidth,H/i.naturalHeight);x
 x.drawImage(c,0,0);dl(f.toDataURL('image/png'),n+'.png')};
 const toast=(t,ms=1800)=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)};
 const copy=t=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()});toast('Copied')};
-const modal=h=>{$('#modal').innerHTML=`<div class=mbox>${h}<div class="row mbtn"><button class=g onclick=closeM()>Close</button></div></div>`;$('#modal').style.display='flex';document.body.classList.add('mo');tidyModal()},closeM=()=>{$('#modal').style.display='none';document.body.classList.remove('mo')};
+const modal=h=>{$('#modal').innerHTML=`<div class=mbox><div class=mgrab role=button aria-label="Drag to resize or close"></div>${h}<div class="row mbtn"><button class=g onclick=closeM()>Close</button></div></div>`;$('#modal').style.display='flex';document.body.classList.add('mo');tidyModal()},closeM=()=>{$('#modal').style.display='none';document.body.classList.remove('mo')};
 const TABS=[['studio','Studio','<path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>'],
 ['items','Inventory','<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
 ['boxes','Boxes','<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 22V12.5"/>'],
@@ -969,7 +976,7 @@ CVR.gen={mode:'mix',n:6,tpl:'rnd',ratio:'9/16',bgk:'rnd',cut:0};CVR.prev=null;CV
 const clRand=a=>a[Math.floor(Math.random()*a.length)];
 const clShuf_=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const clGenPool=()=>clPool().filter(i=>!(i.sold||i.status=='Sold')&&(i.hasPhoto||i.pid||i.img));
-function clGenSet(k,v){CVR.gen[k]=k=='n'||k=='cut'?+v:v;render()}
+function clGenSet(k,v){CVR.gen[k]=k=='n'||k=='cut'?+v:v;stuSave();render()}
 function clGPills(arr,cur,k){return'<div class=stu-pills>'+arr.map(([v,l])=>'<button class="'+(String(cur)==String(v)?'on':'')+'" onclick="clGenSet(\''+k+'\',\''+esc(String(v))+'\')">'+l+'</button>').join('')+'</div>'}
 function clShuf(){if(!CVR.items.length)return toast('Tap Generate first, or pick items');CVR.seed++;clDraw()}
 function clUndo(){const v=CVR.prev;if(!v)return;CVR.items=v.items;CVR.tpl=v.tpl;CVR.ratio=v.ratio;CVR.bgk=v.bgk;CVR.color=v.color;CVR.seed=v.seed;CVR.prev=null;CVR.bgc=null;CVR.capEd=0;render()}
@@ -1107,7 +1114,7 @@ function tuUndo(){if(!TU||!TU.hist.length)return toast('Nothing to undo');TU.cx.
 function tuReset(){tuSnap();TU.cx.clearRect(0,0,TU.W,TU.H);TU.cx.drawImage(TU.im0,0,0)}
 async function tuSave(){const q=Q[TU.i];if(!q)return closeM();q.cut=TU.cv.toDataURL('image/png');q.out=await compose(q.cut);TU=null;closeM();refQ();toast('Touch-up saved')}
 async function runQ(){for(const q of Q.filter(q=>q.status=='pending')){q.status='processing';refQ();try{q.cut=await aiCut(q);q.out=await compose(q.cut);q.status='done'}catch(e){q.status='pending';console.error(e);toast('Engine failed: '+(e&&e.message||e||'unknown error'),8000)}refQ()}}
-async function recomp(){for(const q of Q.filter(q=>q.cut))q.out=await compose(q.cut);refQ()}
+async function recomp(){stuSave();for(const q of Q.filter(q=>q.cut))q.out=await compose(q.cut);refQ()}
 const shopLive=i=>i&&i.status=='Available'&&!i.res&&!i.draft&&!i.hide&&(+i.price>0||i.mode=='offer');
 /* ===== Link preview pages: one small page per item so Messenger shows the photo ===== */
 function shopDir(b){b=String(b||'').split('#')[0].split('?')[0];return /\/[^\/]*\.[a-z0-9]+$/i.test(b)&&!/^https?:\/\/[^\/]*$/i.test(b)?b.replace(/[^\/]*$/,''):b.replace(/\/?$/,'/')}
@@ -1119,8 +1126,8 @@ const sv=ghSaved(),g=ghGuess();
 modal(`<h3>Link preview pages</h3><p class=mut>Makes one small page for each item so Messenger shows the photo. The photos stay on your Google Drive. The app sends the pages to your GitHub for you.</p>
 <label>Your GitHub shop repo<input id=gh_repo placeholder="owner/repo" value="${esc(sv.rp||g.rp)}"></label>
 <label>GitHub key<input id=gh_tok type=password autocomplete=off placeholder="Paste your key here" value="${esc(sv.tok||'')}"></label>
-<p class=mut>The key stays on this phone only. It is not saved in your cloud sync.</p>
-<div class=row><button onclick="prevPub()">Publish to GitHub</button></div><p class=mut id=pv_s></p>
+<p class=mut>The key is saved on this phone and in your Google script (in Script properties, not in a Sheet tab, backup or the shop page), so your other devices get it back. This needs your Cloud Sync secret to be set.</p>
+<div class=row><button onclick="prevPub()">Publish to GitHub</button><button class=g onclick="ghForget()">Forget key</button></div><p class=mut id=pv_s></p>
 <details class=acc><summary><span><b>How to get a GitHub key</b><small>Do this once</small></span></summary><div class=accb><ol style="margin:0 0 0 18px;padding:0"><li>On github.com, tap your picture, then <b>Settings</b>.</li><li>Scroll down to <b>Developer settings</b>, then <b>Personal access tokens</b>, then <b>Fine-grained tokens</b>.</li><li>Tap <b>Generate new token</b>. Name it <b>thrift previews</b>. Pick the longest expiry.</li><li><b>Repository access:</b> Only select repositories, then choose your shop repo.</li><li><b>Permissions:</b> open Repository permissions, set <b>Contents</b> to <b>Read and write</b>.</li><li>Tap Generate token, copy it, and paste it above. GitHub shows it only once.</li></ol></div></details>
 <label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type=checkbox id=pv_on style="width:auto" ${s.prevOn!==false?'checked':''} onchange="S.settings.prevOn=this.checked;save();toast(this.checked?'Copy link now uses the preview pages':'Copy link uses the normal link')"> Copy link uses the preview pages</label>
 <p class=mut>Publishing turns this on for you. Untick it if the links do not open.</p>
@@ -1141,7 +1148,7 @@ o.textContent='Saved item-pages-'+today()+'.zip · '+B.count+' pages'+(B.nop?' �
 const ghB64=u=>{let b='';for(let k=0;k<u.length;k+=8192)b+=String.fromCharCode.apply(null,u.subarray(k,k+8192));return btoa(b)};
 async function prevPub(){const o=$('#pv_s');let tok=($('#gh_tok').value||'').trim(),rp=($('#gh_repo').value||'').trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/i,'').replace(/^\/+|\/+$/g,'');
 if(!tok)return toast('Paste your GitHub key first',4000);if(!/^[\w.-]+\/[\w.-]+$/.test(rp))return toast('The repo should look like owner/name',4000);
-try{localStorage.setItem('tl_gh',JSON.stringify({tok,rp}))}catch(e){}
+try{localStorage.setItem('tl_gh',JSON.stringify({tok,rp}))}catch(e){}ghCloudSave(tok,rp);
 const folder=ghGuess().folder,H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},A='https://api.github.com/repos/'+rp;
 const gh=async(p,m,b)=>{const r=await fetch(A+p,{method:m||'GET',headers:H,body:b?JSON.stringify(b):undefined});let j={};try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error(j.message||('Error '+r.status));e.st=r.status;e.p=p||'repo';throw e}return j};
 try{const B=await prevBuild(o);if(!B)return;
@@ -2013,7 +2020,7 @@ function restoreSnap(){let a=[];try{a=JSON.parse(localStorage.getItem('tl_snaps'
 function restoreSnapN(k){try{const a=JSON.parse(localStorage.getItem('tl_snaps')||'[]'),d=a[k].d;snap();const eng=S.settings.engines,tk=S.settings.token;S={...DEF,...d};S.settings={...DEF.settings,...d.settings,engines:eng,token:tk};save();closeM();render();toast('Snapshot restored')}catch(e){toast('Could not restore')}}
 async function impAsk(el){const f=el.files[0];el.value='';if(!f)return;if(!await ask('Import "'+f.name+'"? This replaces all the data on this device with the file. A snapshot is saved first, so Restore snapshot can undo it.'))return;imp(f)}
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{snap();const ek=S.settings.engines||[],tk=S.settings.token;S=JSON.parse(r.result);S.settings={...DEF.settings,...S.settings};S.settings.engines=(S.settings.engines||[]).map(e=>({...e,key:e.key||(ek.find(x=>x.name==e.name)||{}).key}));S.settings.token=S.settings.token||tk;S.items=S.items||[];S.boxes=S.boxes||[];S.expenses=S.expenses||[];cleanIds();save();render();toast('Imported')}catch(e){toast('Invalid file')}};r.readAsText(f)}
-async function pull(){const u=S.settings.url;if(!u)return toast('Set URL first');try{const d=await(await fetch(u+(u.includes('?')?'&':'?')+'action=load&token='+encodeURIComponent(S.settings.token||''))).json();if(d&&d.items){if(!await ask('Replace this device’s data with the cloud copy? '+(d.updatedAt&&S.updatedAt&&d.updatedAt<S.updatedAt?'WARNING: the cloud copy is OLDER than this device. ':'')+'A snapshot is kept so you can restore it.'))return;snap();const eng=S.settings.engines,tk=S.settings.token;S={...DEF,...d};S.settings={...DEF.settings,...d.settings,url:u,locked:true,engines:eng,token:tk};cleanIds();(S.auctions||[]).forEach(a=>{(a.sbAuto||[]).forEach(id=>{if(a.sb)delete a.sb[id]});delete a.sbAuto});save();try{localStorage.setItem('tl_lastsync',String(d.updatedAt||Date.now()))}catch(e){}render();toast('Pulled from cloud')}else toast('Unexpected response')}catch(e){toast('Sync failed')}}
+async function pull(){const u=S.settings.url;if(!u)return toast('Set URL first');try{const d=await(await fetch(u+(u.includes('?')?'&':'?')+'action=load&token='+encodeURIComponent(S.settings.token||''))).json();if(d&&d.items){if(!await ask('Replace this device’s data with the cloud copy? '+(d.updatedAt&&S.updatedAt&&d.updatedAt<S.updatedAt?'WARNING: the cloud copy is OLDER than this device. ':'')+'A snapshot is kept so you can restore it.'))return;snap();const eng=S.settings.engines,tk=S.settings.token;S={...DEF,...d};S.settings={...DEF.settings,...d.settings,url:u,locked:true,engines:eng,token:tk};cleanIds();(S.auctions||[]).forEach(a=>{(a.sbAuto||[]).forEach(id=>{if(a.sb)delete a.sb[id]});delete a.sbAuto});save();try{localStorage.setItem('tl_lastsync',String(d.updatedAt||Date.now()))}catch(e){}stuLoad();render();toast('Pulled from cloud')}else toast('Unexpected response')}catch(e){toast('Sync failed')}}
 async function push(q){if(push.busy){push.again=1;if(!q)toast('Still syncing. It will push again when it finishes.');return}push.busy=1;try{await pushRun(q)}finally{push.busy=0;if(push.again){push.again=0;setTimeout(()=>push(true),400)}}}
 async function pushRun(q){const u=S.settings.url;if(!u)return toast('Set URL first');try{const pu=S.updatedAt;try{const cj=await(await fetch(u+(u.includes('?')?'&':'?')+'action=load&token='+encodeURIComponent(S.settings.token||''))).json(),ru=+(cj&&cj.updatedAt)||0,ls=+localStorage.getItem('tl_lastsync')||0;if(ru>ls+1000&&(cj.items||[]).length&&cj.dev!==DEV){if(q)return toast('Cloud has newer data. Pull first, then push.',6000);if(!await ask('The cloud copy is NEWER than what this device last synced. Pushing will overwrite it. Push anyway?'))return}}catch(e){}const sd={...safeS(),dev:DEV},rs=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',token:S.settings.token||'',data:sd})});let j=null;try{j=await rs.json()}catch(e){}if(!rs.ok||(j&&(j.error||j.ok===false)))return toast('Cloud rejected the save ('+((j&&j.error)||('HTTP '+rs.status))+'). Check your script URL and secret.',7000);if(!j)return toast('Sent, but the script did not confirm. Check the Sheet.',6000);try{localStorage.setItem('tl_lastsync',String(sd.updatedAt||pu))}catch(e){}q?toast('Auto-saved to cloud'):toast('Pushed to cloud')}catch(e){toast('Sync failed')}}
 let imgly={},rmbg=null;
@@ -2644,4 +2651,33 @@ var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(fu
 fix();
 })();
 </script>
-<script>if(!window.__tlReady)window.__tlBanner("The app code did not start.")</script></body></html>
+<script>if(!window.__tlReady)window.__tlBanner("The app code did not start.")
+/* ===== drag the bar on any bottom sheet: pull up to make it taller, pull down to close ===== */
+(function(){let g=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('#modal .mgrab');if(!h)return;const mb=h.closest('.mbox');
+  g={mb,y0:e.clientY,h0:mb.offsetHeight,max:Math.round(innerHeight*.96),dy:0,v:0,py:e.clientY,pt:Date.now(),id:e.pointerId,exp:!!mb.dataset.exp};
+  mb.style.animation='none';mb.style.transition='none';mb.style.maxHeight=g.max+'px';mb.style.height=g.h0+'px';try{h.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dy=e.clientY-g.y0;g.dy=dy;const n=Date.now();
+  if(n>g.pt){g.v=(e.clientY-g.py)/(n-g.pt);g.py=e.clientY;g.pt=n}
+  if(dy<0){g.mb.style.height=Math.min(g.max,g.h0-dy)+'px';g.mb.style.transform=''}else{g.mb.style.height=g.h0+'px';g.mb.style.transform='translateY('+dy+'px)'}});
+const end=e=>{if(!g||e.pointerId!==g.id)return;const{mb,dy,v,h0,exp}=g;g=null;mb.style.transition='transform .2s ease,height .2s ease';
+  if(dy>110||v>.6){mb.style.transform='translateY(100%)';setTimeout(closeM,190);return}
+  mb.style.transform='';
+  if(dy<-6){mb.dataset.exp='1';mb.style.height=Math.min(Math.round(innerHeight*.96),h0-dy)+'px'}
+  else if(dy>30&&exp){delete mb.dataset.exp;mb.style.height='';mb.style.maxHeight=''}
+  else mb.style.height=exp?h0+'px':''};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
+
+/* ===== GitHub key: also kept in your Google script (Script properties), so other devices get it back ===== */
+function ghCloudSave(tok,rp){if(!S.settings.url)return;ordPost({action:'ghsave',tok,rp}).then(()=>{const s=$('#pv_s');if(s&&!s.textContent)s.textContent='Key also saved to your Google script.'}).catch(e=>toast('Could not save the key to Google: '+e.message,5000))}
+async function ghCloudLoad(){const t=$('#gh_tok');if(!t||!S.settings.url||(t.value||'').trim())return;
+  try{const j=await ordPost({action:'ghload'});if(j.tok&&$('#gh_tok')&&!$('#gh_tok').value.trim()){$('#gh_tok').value=j.tok;const r=$('#gh_repo');if(j.rp&&r&&!r.value.trim())r.value=j.rp;try{localStorage.setItem('tl_gh',JSON.stringify({tok:j.tok,rp:j.rp||(r&&r.value)||''}))}catch(e){}const s=$('#pv_s');if(s)s.textContent='Key loaded from your Google script.'}}catch(e){}}
+async function ghForget(){if(!await ask('Remove the saved GitHub key from this phone and from your Google script?','Remove','Cancel'))return;try{localStorage.removeItem('tl_gh')}catch(e){}if(S.settings.url){try{await ordPost({action:'ghdel'})}catch(e){}}const t=$('#gh_tok');if(t)t.value='';toast('GitHub key removed',3000)}
+(function(){const o=prevM;prevM=function(){o.apply(this,arguments);ghCloudLoad()}})();
+
+/* ===== Photo studio: remember your look and collage choices (saved with your data, so Cloud Sync and the daily Drive backup keep them) ===== */
+const STU_KEYS=['ratio','pad','color','sh','br','ctr','enh','str','wm','clean','o'];
+function stuLoad(){try{const z=S.settings.stu;if(!z)return;if(z.bg)STU_KEYS.forEach(k=>{if(z.bg[k]!==undefined)bg[k]=z.bg[k]});if(z.gen)Object.assign(CVR.gen,z.gen)}catch(e){console.warn('stuLoad',e)}}
+let _stuT;function stuSave(){clearTimeout(_stuT);_stuT=setTimeout(()=>{try{const b={};STU_KEYS.forEach(k=>{if(bg[k]!==undefined)b[k]=bg[k]});const n={bg:b,gen:{...CVR.gen}};if(JSON.stringify(S.settings.stu||{})===JSON.stringify(n))return;S.settings.stu=n;save()}catch(e){}},600)}
+stuLoad();
+</script></body></html>
