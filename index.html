@@ -432,6 +432,16 @@ html.fs #bar .hmb{display:inline-grid!important;place-items:center}
 #modal .mgrab{position:sticky;top:0;z-index:5;height:36px;margin:0 0 4px;display:flex;align-items:center;justify-content:center;background:var(--cd);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #modal .mgrab::after{content:"";width:42px;height:5px;border-radius:9px;background:var(--bd)}
 #modal .mgrab:active{cursor:grabbing}
+
+/* Sold story */
+#sslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:8px}
+.ssb{aspect-ratio:1;border-radius:12px;background:var(--fill) center/cover no-repeat;border:3px solid transparent;position:relative;padding:0;box-shadow:none}
+.ssb.on{border-color:#2563eb}
+.ssb i{position:absolute;top:4px;right:4px;min-width:22px;height:22px;border-radius:11px;background:#2563eb;color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;font-style:normal}
+.ssw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+
+.stu-seg button{min-width:0;padding:10px 4px;gap:5px;font-size:13px;white-space:nowrap}
+.stu-seg button span{width:18px;height:18px;font-size:11px;flex:none}
 </style></head><body><div id="nav"></div><header id="bar"></header><main id="main"></main><div id="modal"></div><div id="toast"></div><button id="fab" onclick="addOpen=true;go('items')" aria-label="Add item" title="Add item (press N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <script>
 
@@ -777,7 +787,7 @@ const stuCard=()=>{const has=!!curImg();return`<div class=stu-two><div class=stu
 <section><h3>Item details</h3><div class=mut>Basics</div><div class=fg>${['title','brand','category','size'].map(stuField).join('')}</div><div class=mut>Condition and size</div><div class=fg>${['condition','issue','w','l'].map(stuField).join('')}</div><div class=mut>Price</div><div class=fg>${['cost','price','label'].map(stuField).join('')}</div><div class=mut style="margin-top:8px">Price note</div><div class=stu-chips>${opts('priceNotes').map(n=>`<label class=stu-chip><input type=checkbox class=cpn value="${esc(n)}" ${pnOf(card).split(',').includes(n)?'checked':''} onchange="cardPn()"><span>${esc(n)}</span></label>`).join('')||'<span class=mut>Add notes in Setup</span>'}</div></section>
 <section><details class=acc style="margin:0"><summary><span>Show on card<small>Choose what appears on the image</small></span></summary><div class=accb><div class=stu-chips>${TG.map(([k,l])=>`<label class=stu-chip><input type=checkbox ${tg[k]?'checked':''} onchange="tg['${k}']=this.checked;S.settings.tg=tg;save();drawCard()"><span>${l}</span></label>`).join('')}</div></div></details><div class=row style="margin-top:10px"><button class=g onclick=batchCards()>Batch cards (all photos)</button><button class="s g" onclick="card={};cardImg='';render()">Reset</button></div></section></div>
 <div class=stu-prevcol><div class=stu-prev id=cv ondragover="event.preventDefault()" ondrop="event.preventDefault();dropCard(event.dataTransfer.files[0])">${cardHTML(card,curImg())}</div>${has?'':`<p class=mut style="margin:8px 0">No photo on the card yet. <button class="s g" onclick="stuGo('photos')">Add photos</button></p>`}<div class=row style="margin-top:10px"><button onclick="dlEl('#card',card.id||'card')">Download HD</button><button class=g onclick="savePh()">Save photo to item</button><button class="s g" onclick="pickItemM()">Save to another item…</button></div></div></div>`};
-V.studio=()=>`<div class=stu-seg><button class="${stuTab=='photos'?'on':''}" onclick="stuGo('photos')"><span>1</span>Photos</button><button class="${stuTab=='card'?'on':''}" onclick="stuGo('card')"><span>2</span>Card</button><button class="${stuTab=='collage'?'on':''}" onclick="stuGo('collage')"><span>3</span>Collage</button></div>${stuTab=='photos'?stuPhotos():stuTab=='collage'?stuCollage():stuCard()}`;
+V.studio=()=>`<div class=stu-seg><button class="${stuTab=='photos'?'on':''}" onclick="stuGo('photos')"><span>1</span>Photos</button><button class="${stuTab=='card'?'on':''}" onclick="stuGo('card')"><span>2</span>Card</button><button class="${stuTab=='collage'?'on':''}" onclick="stuGo('collage')"><span>3</span>Collage</button><button class="${stuTab=='sold'?'on':''}" onclick="stuGo('sold')"><span>4</span>Sold</button></div>${stuTab=='photos'?stuPhotos():stuTab=='collage'?stuCollage():stuTab=='sold'?stuSold():stuCard()}`;
 /* ---------- STUDIO: cover collage ---------- */
 const CVR={items:[],tpl:'pile',ratio:'4/5',bgk:'carpet',color:'#e5e7eb',price:1,code:1,clean:1,wm:'both',seed:1,tok:0,thTok:0,bgc:null,capEd:0,warn:'',busy:0,th:{},tg:{},pm:null,f:{q:'',brand:'',cat:'',size:'',ph:1,n:24},open:{gen:1,items:0,look:0,tags:0}};
 const CLT=[['pile','Pile'],['grid','Grid'],['hero','Hero + small'],['scatter','Scatter'],['rows','Rows'],['cols','Big + small columns'],['wall','Wall'],['clothes','Clothesline'],['polaroid','Polaroid'],['mosaic','Mosaic'],['magazine','Magazine']];
@@ -1319,7 +1329,7 @@ function parseTxt(add){const t=$('#pt').value.trim();if(!t)return toast('Paste t
 const edI=id=>{ed=id;EP=[];render();scrollTo(0,0)},rev=async id=>{const i0=get(id);if(!i0)return;if(!await ask('Revert the sale of '+([i0.brand,i0.title].filter(Boolean).join(' ')||i0.id)+'? Use this only if the sale was a mistake. The item goes back to Available. You can still tap Undo right after.','Yes, revert','Cancel'))return;undoPush('Reverted');setTimeout(()=>undoBar('Reverted'),0);const i=get(id);if(i.sold&&i.sold.dep>0){i.dep=i.sold.dep;i.res=i.sold.buyer||'Buyer';i.resAt=today();toast('Deposit of '+P(i.dep)+' is back on the reservation',5000)}i.status='Available';delete i.sold;const _mg=mergeBack(i);save();render();if(_mg)toast('Merged back into the original item: '+_mg+' piece'+(_mg>1?'s':'')+' back in stock',4000)};
 function dupM(id){modal(`<h3>Copy item</h3><label>How many copies?<input type=number id=dn value=1 min=1 max=50></label><p class=mut>Copies keep the details but start with no photo, box tag or reservation.</p><div class=row><button onclick="closeM();dup('${id}',+$('#dn').value||1)">Make copies</button></div>`)}
 function dup(id,n=1){n=Math.min(50,Math.max(1,Math.round(+n)||1));const src=JSON.parse(JSON.stringify(get(id)));for(let k=0;k<n;k++)S.items.push({...src,id:nextId(),title:n==1?src.title+' (Copy)':src.title,status:'Available',sold:undefined,pid:undefined,hasPhoto:undefined,xp:undefined,xpid:undefined,xps:undefined,res:undefined,resAt:undefined,dep:undefined,listed:undefined,pur:undefined,base:undefined,added:today()});save();render()}
-function rowM(id){const i=get(id),B=(l,f,c='g')=>`<button class="s ${c}" onclick="act(${f},'${id}')">${l}</button>`;modal(`<h3>${esc(i.title)}</h3><p class=mut style="margin:0 0 8px">${[i.id,i.brand,i.category,i.size&&'Size '+i.size,(i.w||i.l)?'Width '+(i.w||'?')+' in × Length '+(i.l||'?')+' in':'',i.condition,i.cr&&'Color '+i.cr].filter(Boolean).map(esc).join(' · ')}</p>${pgH(i)}<div class=row>${B('Edit','edI')}${B('Restock','restockM')}${i.status=='Available'?B('Offer','offM')+B('Reply','replyM')+B(i.res?'Unreserve':'Reserve','resM'):''}${i.ai||i.plo||i.est||i.phi?B('Price guide','guideM'):''}${i.status=='Sold'?B('Edit sale','ordM')+B('Receipt','rcptM')+B('Return','retM'):''}${+i.was>+i.price?B('Remove sale','noSaleI')+B('Back to old price','oldPriceI'):''}${B('Copy','dupM')}${B('Tag','tagM')}${B('Card','cardM')}${B('Caption','caption')}${i.status=='Available'?B('Remove','dmgM'):''}${B('Delete','delI','r')}</div><p class=mut>Revert = the sale was a mistake. Return = the buyer sent it back. Remove = damaged, gifted, lost or kept.</p>`)}
+function rowM(id){const i=get(id),B=(l,f,c='g')=>`<button class="s ${c}" onclick="act(${f},'${id}')">${l}</button>`;modal(`<h3>${esc(i.title)}</h3><p class=mut style="margin:0 0 8px">${[i.id,i.brand,i.category,i.size&&'Size '+i.size,(i.w||i.l)?'Width '+(i.w||'?')+' in × Length '+(i.l||'?')+' in':'',i.condition,i.cr&&'Color '+i.cr].filter(Boolean).map(esc).join(' · ')}</p>${pgH(i)}<div class=row>${B('Edit','edI')}${B('Restock','restockM')}${i.status=='Available'?B('Offer','offM')+B('Reply','replyM')+B(i.res?'Unreserve':'Reserve','resM'):''}${i.ai||i.plo||i.est||i.phi?B('Price guide','guideM'):''}${i.status=='Sold'?B('Edit sale','ordM')+B('Receipt','rcptM')+B('Return','retM')+B('Story','soldStory'):''}${+i.was>+i.price?B('Remove sale','noSaleI')+B('Back to old price','oldPriceI'):''}${B('Copy','dupM')}${B('Tag','tagM')}${B('Card','cardM')}${B('Caption','caption')}${i.status=='Available'?B('Remove','dmgM'):''}${B('Delete','delI','r')}</div><p class=mut>Revert = the sale was a mistake. Return = the buyer sent it back. Remove = damaged, gifted, lost or kept.</p>`)}
 const act=(f,id)=>{closeM();f(id)};
 /* before deleting: what is still live on this item? (pending/accepted orders, offers, bids, open auction, reservation) */
 function liveUse(id){const r=[];try{(ORD.list||[]).forEach(o=>{if(o.status!='Pending'&&o.status!='Accepted')return;const hit=ordItems(o).some(x=>x&&x.id==id)||!!(o.data&&o.data.item&&o.data.item.id==id);if(hit)r.push((o.type=='bid'?'Bid ':o.type=='offer'?'Offer ':'Order ')+o.no+' ('+o.status+')')})}catch(e){}try{if(aucOf(id))r.push('Open auction set')}catch(e){}try{const it=get(id);if(it&&it.res&&!r.some(x=>x.startsWith('Order')))r.push('Reserved for an order')}catch(e){}return r}
@@ -2670,6 +2680,142 @@ const STU_KEYS=['ratio','pad','color','sh','br','ctr','enh','str','wm','clean','
 function stuLoad(){try{const z=S.settings.stu;if(!z)return;if(z.bg)STU_KEYS.forEach(k=>{if(z.bg[k]!==undefined)bg[k]=z.bg[k]});if(z.gen)Object.assign(CVR.gen,z.gen)}catch(e){console.warn('stuLoad',e)}}
 let _stuT;function stuSave(){clearTimeout(_stuT);_stuT=setTimeout(()=>{try{const b={};STU_KEYS.forEach(k=>{if(bg[k]!==undefined)b[k]=bg[k]});const n={bg:b,gen:{...CVR.gen}};if(JSON.stringify(S.settings.stu||{})===JSON.stringify(n))return;S.settings.stu=n;save()}catch(e){}},600)}
 stuLoad();
+
+
+/* ===== Studio: Sold story (a 9:16 picture for Instagram / Facebook stories, just the SOLD stamp) ===== */
+const SS={sel:[],mode:'one',style:'paper',seed:1,q:'',n:30,tok:0,thTok:0};
+const SS_TH={
+ paper:{n:'Paper',k:'pol',bg:['#f4ecdc','#e8dcc4'],dot:'rgba(90,70,40,.08)',pol:'#fffdf8',stamp:'#d4202b',blend:'multiply',tape:'rgba(255,224,130,.8)',sh:'rgba(60,40,20,.38)'},
+ night:{n:'Night',k:'pol',bg:['#171a22','#08090c'],dot:'rgba(255,255,255,.05)',pol:'#f5f2ea',stamp:'#ff3b3b',blend:'source-over',tape:'rgba(255,255,255,.38)',sh:'rgba(0,0,0,.7)',glow:'rgba(255,59,59,.2)'},
+ pop:{n:'Pop',k:'pol',bg:['#ffd43b','#ffbf0f'],dot:'rgba(0,0,0,.1)',pol:'#ffffff',stamp:'#111111',blend:'multiply',tape:'rgba(255,105,180,.78)',sh:'rgba(90,55,0,.42)'},
+ sticker:{n:'Sticker',k:'sticker',bg:['#ff6fb5','#ffb067'],dot:'rgba(255,255,255,.2)',sh:'rgba(120,20,60,.4)',badge:'#ff2d55',bt:'#ffffff'},
+ neon:{n:'Neon',k:'neon',bg:['#170836','#05010f'],dot:'rgba(255,255,255,.1)',sh:'rgba(0,0,0,.6)',c1:'#00e5ff',c2:'#ff2bd6'},
+ edit:{n:'Editorial',k:'edit',bg:['#f4f2ed','#e8e5de'],dot:'rgba(0,0,0,.05)',sh:'rgba(0,0,0,.3)',ink:'#111111'},
+ poster:{n:'Poster',k:'poster',bg:['#262626','#111111'],dot:'rgba(255,255,255,.04)',band:'#e11d2e',ink:'#ffffff',sh:'rgba(0,0,0,.5)'},
+ comic:{n:'Comic',k:'comic',bg:['#ffe14d','#ffd000'],dot:'rgba(0,0,0,.05)',sh:'rgba(0,0,0,.3)'},
+ ticket:{n:'Ticket',k:'ticket',bg:['#1b2547','#0b1020'],dot:'rgba(255,255,255,.07)',sh:'rgba(0,0,0,.6)'}
+};
+const ssMax=()=>SS.mode=='one'?1:6;
+const ssSold=()=>S.items.filter(i=>i.status=='Sold'&&i.sold&&!i.arch).sort((a,b)=>String((b.sold||{}).date||'').localeCompare(String((a.sold||{}).date||'')));
+const ssFont=f=>'900 '+f+'px "DM Sans","Arial Black",Impact,system-ui,sans-serif';
+function ssRR(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+async function ssPhoto(i){let src=CP[i.id];if(!src){try{src=await getPhoto(i.id);if(src)CP[i.id]=src}catch(e){}}if(!src)src=CVR.th[i.id]||i.img||'';if(!src)return null;try{return await load(src)}catch(e){return null}}
+function ssCover(x,im,X,Y,w,h){x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();if(im){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh)}else{const g=x.createLinearGradient(X,Y,X+w,Y+h);g.addColorStop(0,'#cfcfcf');g.addColorStop(1,'#a9a9a9');x.fillStyle=g;x.fillRect(X,Y,w,h)}x.restore()}
+function ssStamp(w,color,rnd){
+ const m=document.createElement('canvas').getContext('2d');m.font=ssFont(100);try{m.letterSpacing='6px'}catch(e){}
+ const t100=m.measureText('SOLD').width,fs=w/(t100/100+.9),FF=ssFont(fs);
+ m.font=FF;try{m.letterSpacing=(fs*.06)+'px'}catch(e){}
+ const bw=Math.ceil(m.measureText('SOLD').width+fs*.9),bh=Math.ceil(fs*1.28),c=document.createElement('canvas');
+ c.width=bw+40;c.height=bh+40;const x=c.getContext('2d');x.translate(20,20);x.strokeStyle=color;x.fillStyle=color;
+ x.lineWidth=fs*.08;ssRR(x,0,0,bw,bh,fs*.12);x.stroke();
+ x.lineWidth=fs*.03;ssRR(x,fs*.12,fs*.12,bw-fs*.24,bh-fs*.24,fs*.06);x.stroke();
+ x.font=FF;try{x.letterSpacing=(fs*.06)+'px'}catch(e){}x.textBaseline='middle';x.textAlign='center';x.fillText('SOLD',bw/2+fs*.03,bh/2+fs*.05);
+ x.globalCompositeOperation='destination-out';
+ for(let k=0,n=Math.round(bw*bh/850);k<n;k++){x.globalAlpha=.25+rnd()*.75;x.beginPath();x.arc(rnd()*bw,rnd()*bh,.6+rnd()*rnd()*4,0,7);x.fill()}
+ x.strokeStyle='#000';for(let k=0;k<5;k++){x.globalAlpha=.5+rnd()*.4;x.lineWidth=1+rnd()*2.4;const sx=rnd()*bw,sy=rnd()*bh;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+(rnd()-.5)*bw*.5,sy+(rnd()-.5)*bh*.5);x.stroke()}
+ return c}
+function ssBg(x,W,H,T,rnd){
+ const g=x.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,T.bg[0]);g.addColorStop(1,T.bg[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ if(T.glow){const r=x.createRadialGradient(W/2,H*.45,50,W/2,H*.45,W*.9);r.addColorStop(0,T.glow);r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,W,H)}
+ x.fillStyle=T.dot;for(let k=0;k<5200;k++){x.beginPath();x.arc(rnd()*W,rnd()*H,.6+rnd()*1.6,0,7);x.fill()}
+ if(T.k=='sticker'){const C=['#ffffff','#ffe66d','#4ecdc4','#1a1a2e','#ff2d55'];for(let k=0;k<46;k++){x.save();x.translate(rnd()*W,rnd()*H);x.rotate(rnd()*6.3);x.globalAlpha=.85;x.fillStyle=C[k%C.length];const z=12+rnd()*26;if(k%3==0){x.beginPath();x.arc(0,0,z/2,0,7);x.fill()}else if(k%3==1)x.fillRect(-z/2,-z/5,z,z/2.5);else{x.beginPath();x.moveTo(0,-z/2);x.lineTo(z/2,z/2);x.lineTo(-z/2,z/2);x.closePath();x.fill()}x.restore()}}
+ if(T.k=='neon'){const r=x.createRadialGradient(W/2,H*.4,40,W/2,H*.4,W);r.addColorStop(0,'rgba(255,43,214,.28)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';for(let k=0;k<140;k++){x.globalAlpha=.25+rnd()*.7;x.beginPath();x.arc(rnd()*W,rnd()*H*.6,.8+rnd()*2,0,7);x.fill()}x.globalAlpha=1;
+  const hy=H*.64;x.strokeStyle='rgba(0,229,255,.38)';x.lineWidth=2;for(let k=-14;k<=14;k++){x.beginPath();x.moveTo(W/2+k*14,hy);x.lineTo(W/2+k*190,H);x.stroke()}for(let k=0,y=hy;k<14;k++){y+=8+k*k*1.6;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}}
+ if(T.k=='comic'){for(let yy=0,row=0;yy<H+40;yy+=40,row++)for(let xx=(row%2)*20;xx<W+40;xx+=40){x.fillStyle='rgba(225,29,72,.5)';x.beginPath();x.arc(xx,yy,2+11*(yy/H),0,7);x.fill()}}
+ if(T.k=='edit'){x.strokeStyle='#111';x.lineWidth=3;[[70,70],[W-70,70],[70,H-70],[W-70,H-70]].forEach(([a,b])=>{x.beginPath();x.moveTo(a-26,b);x.lineTo(a+26,b);x.moveTo(a,b-26);x.lineTo(a,b+26);x.stroke()})}
+ const v=x.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,T.k=='neon'||T.k=='pol'&&T.glow?'rgba(0,0,0,.35)':'rgba(0,0,0,.16)');x.fillStyle=v;x.fillRect(0,0,W,H)}
+function ssPol(x,T,img,cx,cy,w,rot,ratio,tr){
+ const m=w*.06,ih=(w-2*m)*ratio,h=m+ih+w*.2,D=Math.PI/180;
+ x.save();x.translate(cx,cy);x.rotate(rot*D);
+ x.shadowColor=T.sh;x.shadowBlur=w*.07;x.shadowOffsetY=w*.035;x.fillStyle=T.pol;x.fillRect(-w/2,-h/2,w,h);x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
+ const px=-w/2+m,py=-h/2+m,pw=w-2*m;ssCover(x,img,px,py,pw,ih);
+ x.strokeStyle='rgba(0,0,0,.09)';x.lineWidth=2;x.strokeRect(px,py,pw,ih);
+ x.save();x.translate(0,-h/2+w*.004);x.rotate(tr*D);x.fillStyle=T.tape;x.fillRect(-w*.15,-w*.04,w*.3,w*.08);x.restore();
+ x.restore();return h}
+function ssRect(x,T,img,cx,cy,w,rot,ratio){
+ const K=T.k,h=w*ratio,r=K=='sticker'?w*.07:K=='neon'?w*.02:0;
+ if(K=='ticket'){
+  const m=w*.05,pw=w-2*m,ph=pw*ratio,stub=w*.26,Ht=m+ph+m*.6+stub,py=-Ht/2+m,pf=-Ht/2+m+ph+m*.6;
+  x.save();x.translate(cx,cy);x.rotate(rot*Math.PI/180);
+  x.shadowColor=T.sh;x.shadowBlur=w*.07;x.shadowOffsetY=w*.035;x.fillStyle='#fff4d6';ssRR(x,-w/2,-Ht/2,w,Ht,w*.03);x.fill();x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
+  x.save();ssRR(x,-w/2+m,py,pw,ph,w*.012);x.clip();ssCover(x,img,-w/2+m,py,pw,ph);x.restore();
+  x.strokeStyle='rgba(0,0,0,.15)';x.lineWidth=2;x.strokeRect(-w/2+m,py,pw,ph);
+  x.fillStyle=T.bg[0];[-w/2,w/2].forEach(ex=>{x.beginPath();x.arc(ex,pf,w*.035,0,7);x.fill()});
+  x.setLineDash([w*.022,w*.018]);x.strokeStyle='#b8a577';x.lineWidth=3;x.beginPath();x.moveTo(-w/2+w*.06,pf);x.lineTo(w/2-w*.06,pf);x.stroke();x.setLineDash([]);
+  x.font=ssFont(w*.2);x.textAlign='center';x.textBaseline='middle';try{x.letterSpacing=(w*.02)+'px'}catch(e){}x.fillStyle='#c1121f';x.fillText('SOLD',0,pf+stub*.5+w*.01);
+  x.restore();return Ht}
+ x.save();x.translate(cx,cy);x.rotate(rot*Math.PI/180);
+ if(K=='comic'){x.fillStyle='#111';ssRR(x,-w/2+w*.04,-h/2+w*.04,w,h,w*.01);x.fill()}
+ if(K=='sticker'){const b=w*.04;x.shadowColor=T.sh;x.shadowBlur=w*.06;x.shadowOffsetY=w*.03;x.fillStyle='#fff';ssRR(x,-w/2-b,-h/2-b,w+2*b,h+2*b,r+b);x.fill();x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0}
+ if(K=='edit'){x.strokeStyle=T.ink;x.lineWidth=5;x.strokeRect(-w/2+w*.035,-h/2+w*.035,w,h);x.shadowColor=T.sh;x.shadowBlur=w*.05;x.shadowOffsetY=w*.025;x.fillStyle='#fff';x.fillRect(-w/2,-h/2,w,h);x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0}
+ ssRR(x,-w/2,-h/2,w,h,r);x.save();x.clip();ssCover(x,img,-w/2,-h/2,w,h);x.restore();
+ if(K=='comic'){x.strokeStyle='#111';x.lineWidth=w*.022;x.lineJoin='miter';x.strokeRect(-w/2,-h/2,w,h)}
+ if(K=='neon'){x.lineJoin='round';x.lineWidth=w*.012;x.globalAlpha=.8;x.strokeStyle=T.c2;x.shadowColor=T.c2;x.shadowBlur=w*.05;ssRR(x,-w/2+w*.03,-h/2+w*.03,w,h,r);x.stroke();x.globalAlpha=1;x.strokeStyle=T.c1;x.shadowColor=T.c1;ssRR(x,-w/2,-h/2,w,h,r);x.stroke();x.stroke();x.shadowColor='transparent';x.shadowBlur=0}
+ x.restore();return h}
+function ssBadge(x,T,cx,cy,r,rot){x.save();x.translate(cx,cy);x.rotate(rot*Math.PI/180);x.beginPath();for(let k=0;k<28;k++){const a=k*Math.PI/14,q=k%2?r*.8:r;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.closePath();
+ x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=r*.2;x.shadowOffsetY=r*.08;x.fillStyle=T.badge;x.fill();x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;x.lineWidth=r*.05;x.strokeStyle='#fff';x.stroke();
+ x.fillStyle=T.bt;x.textAlign='center';x.textBaseline='middle';x.font=ssFont(r*.5);x.fillText('SOLD!',0,r*.03);x.restore()}
+function ssComic(x,T,cx,cy,r,rot,rnd){x.save();x.translate(cx,cy);x.rotate(rot*Math.PI/180);x.beginPath();for(let k=0;k<24;k++){const a=k*Math.PI/12,q=k%2?r*(.62+rnd()*.1):r;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.closePath();
+ x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=0;x.shadowOffsetX=r*.06;x.shadowOffsetY=r*.06;x.fillStyle='#ffffff';x.fill();x.shadowColor='transparent';x.shadowOffsetX=0;x.shadowOffsetY=0;x.lineJoin='round';x.lineWidth=r*.06;x.strokeStyle='#111';x.stroke();
+ x.font=ssFont(r*.4);x.textAlign='center';x.textBaseline='middle';x.lineWidth=r*.07;x.strokeStyle='#111';x.strokeText('SOLD!',0,r*.02);x.fillStyle='#e11d48';x.fillText('SOLD!',0,r*.02);x.restore()}
+function ssNeon(x,T,cx,cy,fs,rot){x.save();x.translate(cx,cy);x.rotate(rot*Math.PI/180);x.font=ssFont(fs);x.textAlign='center';x.textBaseline='middle';try{x.letterSpacing=(fs*.08)+'px'}catch(e){}x.lineJoin='round';
+ x.fillStyle='rgba(12,0,30,.55)';x.fillText('SOLD',0,0);x.lineWidth=fs*.07;x.strokeStyle=T.c2;x.shadowColor=T.c2;x.shadowBlur=fs*.5;x.strokeText('SOLD',0,0);x.strokeText('SOLD',0,0);
+ x.lineWidth=fs*.022;x.strokeStyle='#fff';x.shadowColor='#fff';x.shadowBlur=fs*.12;x.strokeText('SOLD',0,0);x.restore()}
+function ssBig(x,T,cx,cy,fs,rot){x.save();x.translate(cx,cy);x.rotate(rot*Math.PI/180);x.font=ssFont(fs);x.textAlign='center';x.textBaseline='middle';try{x.letterSpacing=(fs*.02)+'px'}catch(e){}x.lineJoin='round';x.lineWidth=fs*.12;x.strokeStyle='#f4f2ed';x.strokeText('SOLD',0,0);x.fillStyle=T.ink;x.fillText('SOLD',0,0);x.restore()}
+function ssRibbon(x,W,cy,rot,h,fill,ink,fs){x.save();x.translate(W/2,cy);x.rotate(rot*Math.PI/180);x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=30;x.fillStyle=fill;x.fillRect(-W,-h/2,W*2,h);x.shadowColor='transparent';x.shadowBlur=0;
+ x.fillStyle=ink;x.globalAlpha=.9;x.fillRect(-W,-h/2+h*.09,W*2,3);x.fillRect(-W,h/2-h*.09-3,W*2,3);x.globalAlpha=1;
+ x.font=ssFont(fs);x.textBaseline='middle';x.textAlign='left';try{x.letterSpacing=(fs*.08)+'px'}catch(e){}
+ const u='SOLD   \u2022   ',uw=x.measureText(u).width;for(let px=-W-uw;px<W;px+=uw)x.fillText(u,px,fs*.04);x.restore()}
+function ssPoster(x,T,imgs,W,H){
+ const n=imgs.length,cols=n<=2?1:2,rows=Math.ceil(n/cols),g=8,tw=(W-g*(cols-1))/cols,th=(H-g*(rows-1))/rows;
+ imgs.forEach((im,k)=>{const r=Math.floor(k/cols),c=k%cols,alone=cols==2&&n%2==1&&r==rows-1;ssCover(x,im,alone?0:c*(tw+g),r*(th+g),alone?W:tw,th)});
+ const sh=x.createLinearGradient(0,H*.35,0,H);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=sh;x.fillRect(0,0,W,H);
+ const cy=n==1?H*.7:H*.5;ssRibbon(x,W,cy,10,120,'#111111','#ffffff',72);ssRibbon(x,W,cy,-9,190,T.band,T.ink,118)}
+async function ssDraw(cv){
+ const my=++SS.tok,W=1080,H=1920,T=SS_TH[SS.style]||SS_TH.paper,K=T.k,P=SS.sel.map(get).filter(Boolean).slice(0,ssMax());
+ cv.width=W;cv.height=H;const x=cv.getContext('2d'),rnd=clRnd(SS.seed*7919+P.length*131);
+ try{await document.fonts.load('900 120px "DM Sans"')}catch(e){}
+ ssBg(x,W,H,T,rnd);
+ if(!P.length){x.fillStyle=K=='pol'&&T.stamp||'#888';x.globalAlpha=.7;x.font='700 54px "DM Sans",system-ui,sans-serif';x.textAlign='center';x.fillText('Pick sold items below',W/2,H/2);x.globalAlpha=1;return}
+ const imgs=[];for(const i of P){imgs.push(await ssPhoto(i));if(my!==SS.tok)return}
+ if(K=='poster'){ssPoster(x,T,imgs,W,H);return}
+ const n=P.length,L=[],hf=r=>K=='pol'?.26+.88*r:K=='ticket'?.34+.9*r:r;
+ if(n==1){const ratio=K=='pol'?1.22:1.25,w=W*.8;L.push({cx:W/2,cy:H*.47,w,rot:(K=='edit'?-1:-3)+(rnd()-.5)*(K=='edit'?2:3),ratio})}
+ else{const cols=n<=2?1:2,rows=Math.ceil(n/cols),mt=150,ch=(H-2*mt)/rows,cw=W/cols,ratio=1.1,w=Math.min(cw*.8,ch*.88/hf(ratio));
+  for(let k=0;k<n;k++){const r=Math.floor(k/cols),c=k%cols,alone=cols==2&&n%2==1&&r==rows-1,bx=cols==1||alone?W/2:cw*(c+.5);
+   L.push({cx:bx+(rnd()-.5)*cw*.07,cy:mt+ch*(r+.5)+(rnd()-.5)*ch*.05,w,rot:(rnd()-.5)*(K=='edit'?3:9),ratio})}}
+ L.forEach((l,k)=>{l.h=K=='pol'?ssPol(x,T,imgs[k],l.cx,l.cy,l.w,l.rot,l.ratio,(rnd()-.5)*14):ssRect(x,T,imgs[k],l.cx,l.cy,l.w,l.rot,l.ratio)});
+ L.forEach(l=>{const D=Math.PI/180,rr=(dx,dy)=>[l.cx+dx*Math.cos(l.rot*D)-dy*Math.sin(l.rot*D),l.cy+dx*Math.sin(l.rot*D)+dy*Math.cos(l.rot*D)];
+  if(K=='pol'){const st=ssStamp(l.w*(n==1?.98:.9),T.stamp,rnd);x.save();x.globalCompositeOperation=T.blend;x.globalAlpha=.94;x.translate(l.cx,l.cy+l.h*.13);x.rotate((l.rot-9-rnd()*6)*D);x.drawImage(st,-st.width/2,-st.height/2);x.restore()}
+  else if(K=='sticker'){const r=l.w*(n==1?.27:.3),p=rr(l.w*.38,l.h*.38);ssBadge(x,T,p[0],p[1],r,-12+rnd()*6)}
+  else if(K=='neon'){const p=rr(0,l.h*.3);ssNeon(x,T,p[0],p[1],l.w*(n==1?.37:.34),l.rot-8)}
+  else if(K=='comic'){const p=rr(l.w*.4,l.h*.38);ssComic(x,T,p[0],p[1],l.w*.3,-10+rnd()*6,rnd)}
+  else if(K=='edit'){const p=rr(0,l.h*.4);ssBig(x,T,p[0],p[1],l.w*(n==1?.5:.42),l.rot)}})}
+let ssT;const ssDrawSoon=()=>{clearTimeout(ssT);ssT=setTimeout(async()=>{const cv=$('#ssv');if(!cv||stuTab!='sold')return;try{await ssDraw(cv)}catch(e){console.error(e)}},60)};
+function ssListH(){const L=ssSold().filter(i=>!SS.q||itemMatch(i,SS.q)),sel=SS.sel;
+ return L.slice(0,SS.n).map(i=>{const k=sel.indexOf(i.id);return'<button type=button class="ssb '+(k>-1?'on':'')+'" data-id="'+esc(i.id)+'"'+(CVR.th[i.id]?' data-ok=1 style="background-image:url('+CVR.th[i.id]+')"':'')+' onclick="ssPick(\''+esc(i.id)+'\')" aria-label="'+esc(i.title)+'">'+(k>-1?'<i>'+(SS.mode=='one'?'✓':k+1)+'</i>':'')+'</button>'}).join('')+(L.length>SS.n?'<button type=button class="ssb" style="display:grid;place-items:center;font-weight:700" onclick="SS.n+=30;ssRefresh()">+'+Math.min(30,L.length-SS.n)+'</button>':'')||'<p class=mut>No sold items found.</p>'}
+async function ssThumbs(){const my=++SS.thTok;for(const el of [...document.querySelectorAll('#sslist .ssb[data-id]')].filter(e=>!e.dataset.ok)){if(my!==SS.thTok)return;const id=el.dataset.id;let p=CVR.th[id];if(!p){try{let src=CP[id];if(!src){src=await getPhoto(id);if(src)CP[id]=src}if(src)p=await clMini(src)}catch(e){p=''}if(p)CVR.th[id]=p}if(p){el.style.backgroundImage='url('+p+')';el.dataset.ok=1}}}
+function ssRefresh(){const b=$('#sslist');if(b)b.innerHTML=ssListH();const c=$('#sssum');if(c)c.textContent=SS.sel.length+' of '+ssMax()+' picked';ssThumbs();ssDrawSoon()}
+function ssPick(id){if(SS.mode=='one')SS.sel=[id];else{const k=SS.sel.indexOf(id);if(k>-1)SS.sel.splice(k,1);else if(SS.sel.length>=6)return toast('Up to 6 items in one story');else SS.sel.push(id)}ssRefresh()}
+function ssMode(m){SS.mode=m;if(m=='one')SS.sel=SS.sel.slice(0,1);render()}
+function ssStyle(k){SS.style=k;render()}
+function ssRandom(){const K=Object.keys(SS_TH).filter(k=>k!=SS.style);SS.style=K[Math.floor(Math.random()*K.length)];SS.seed=1+Math.floor(Math.random()*9998);render()}
+function ssSearch(v){SS.q=v;SS.n=30;const b=$('#sslist');if(b)b.innerHTML=ssListH();ssThumbs()}
+async function ssBlob(){const cv=$('#ssv');if(!cv)return null;await ssDraw(cv);return new Promise(r=>cv.toBlob(r,'image/jpeg',.92))}
+async function ssShare(){if(!SS.sel.length)return toast('Pick a sold item first');try{const b=await ssBlob(),f=new File([b],'sold-story.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else toast('Sharing is not available here. Use Download.',4000)}catch(e){if(!e||e.name!='AbortError')toast('Could not share the story.',4000)}}
+async function ssDl(){if(!SS.sel.length)return toast('Pick a sold item first');try{const b=await ssBlob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sold-story-'+today()+'.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Could not save the story.',4000)}}
+function soldStory(id){closeM();SS.sel=[id];SS.mode='one';SS.q='';stuTab='sold';go('studio')}
+const stuSold=()=>'<div class=stu-two><div class=stu-form>'
+ +'<div class="row seg"><button class="'+(SS.mode=='one'?'':'g')+'" onclick="ssMode(\'one\')">One item</button><button class="'+(SS.mode=='many'?'':'g')+'" onclick="ssMode(\'many\')">Collage (up to 6)</button></div>'
+ +'<div class=ssw>'+Object.keys(SS_TH).map(k=>'<button type=button class="s '+(SS.style==k?'':'g')+'" onclick="ssStyle(\''+k+'\')">'+SS_TH[k].n+'</button>').join('')+'<button type=button class="s g" onclick="ssRandom()">Random style</button></div>'
+ +'<input id=ssq placeholder="Search sold items…" value="'+esc(SS.q)+'" oninput="ssSearch(this.value)" style="margin-top:6px">'
+ +'<p class=mut id=sssum style="margin:8px 0 0">'+SS.sel.length+' of '+ssMax()+' picked</p>'
+ +'<div id=sslist>'+ssListH()+'</div>'
+ +'<div class=row style="margin-top:12px"><button onclick="ssShare()">Share story</button><button class=g onclick="ssDl()">Download</button></div>'
+ +'</div><div class=stu-prevcol><div class=stu-prev><canvas id=ssv style="width:100%;max-width:340px;height:auto;border-radius:14px;display:block;margin:0 auto"></canvas></div><p class=mut style="margin:6px 0 0;text-align:center">9:16 picture for Instagram and Facebook stories</p></div></div>';
+function ssBoot(){if(!SS.sel.length){const L=ssSold();if(L[0])SS.sel=[L[0].id]}const c=$('#sssum');if(c)c.textContent=SS.sel.length+' of '+ssMax()+' picked';const b=$('#sslist');if(b)b.innerHTML=ssListH();ssThumbs();ssDrawSoon()}
+A.studio=()=>{if(stuTab=='sold')ssBoot()};
 
 </script>
 <script>
